@@ -1,0 +1,310 @@
+// cpu.cpp
+
+#include "cpu.h"
+#include "mem.h"
+
+#include <stdbool.h>
+#include <stdio.h>
+
+/** Todo syscall.c **/
+void syscall_print(void* args)
+{
+    /** Print syscall : assuming args is pointer to 1 const char* **/
+    const char* string = reinterpret_cast<const char*>(args);
+    printf("%s", string);
+}
+
+static ecpu_reg_file_t _ecpu_regs;
+static ecpu_instr_t* _instruction;
+static const ecpu_syscall_func_t syscall[SYSCALL_SIZE] =
+{
+    syscall_print
+};
+
+#define PC		   _ecpu_regs.pc
+#define SP         _ecpu_regs.sp
+#define REGERR	   _ecpu_regs.error
+#define RETADR	   _ecpu_regs.ra
+#define OPCODE     _instruction->opcode
+#define OP1        _instruction->op1
+#define OP2        _instruction->op2
+#define OP3        _instruction->op3
+#define REG(t,n)   (_ecpu_regs.registers[t][n])
+#define L(n)	   (_ecpu_regs.registers[0][(n)])
+#define G(n)	   (_ecpu_regs.registers[1][(n)])
+#define GLB_SIZE   (sizeof(_ecpu_regs.registers[1]) / sizeof(_ecpu_regs.registers[1][0]))
+#define LOC_SIZE   (sizeof(_ecpu_regs.registers[0]) / sizeof(_ecpu_regs.registers[0][0]))
+
+static const char* opcode_name[OPCODE_SIZE]
+{
+    "ERR",
+    "NOP",
+    "SUM",
+    "SUB",
+    "MUL",
+    "DIV",
+    "MOV",
+    "JMP",
+    "JLT",
+    "JEQ",
+    "JNE",
+    "JGT",
+    "JAL",
+    "NOR",
+    "ORR",
+    "AND",
+    "NOT",
+    "XOR",
+    "NND",
+    "LIM",
+    "SBY",
+    "LBY",
+    "SWD",
+    "LWD",
+    "SLN",
+    "LLN",
+    "SYS",
+    "INT",
+    "RET",
+    "TST",
+    "RST",
+    "PSH",
+    "POP"
+};
+
+void cpu_init()
+{
+	PC	   = 0x00;
+    SP     = 0x00;
+    RETADR = 0x00;
+	REGERR = 0x00;
+
+	for (uint32_t i = 0; i < GLB_SIZE; i++)
+	{
+        G(i) = 0;
+	}
+
+	for (uint32_t i = 0; i < LOC_SIZE; i++)
+	{
+		L(i) = 0;
+	}
+
+	_instruction = NULL;
+}
+
+void fetch()
+{
+	_instruction = reinterpret_cast<ecpu_instr_t*>(mem(PC));
+}
+
+void decode()
+{
+
+    switch (OPCODE)
+    {
+	case ERR: REGERR = ERR_ZERO_INSTR; break;
+    case NOP: break;
+    case SUM: if (OP1.Reg.ZERO != 0x00 || OP2.Reg.ZERO != 0x00 || OP3.Reg.ZERO != 0) REGERR = ERR_RF_OOB; break;
+    case SUB: if (OP1.Reg.ZERO != 0x00 || OP2.Reg.ZERO != 0x00 || OP3.Reg.ZERO != 0) REGERR = ERR_RF_OOB; break;
+    case MUL: if (OP1.Reg.ZERO != 0x00 || OP2.Reg.ZERO != 0x00 || OP3.Reg.ZERO != 0) REGERR = ERR_RF_OOB; break;
+    case DIV: if (OP1.Reg.ZERO != 0x00 || OP2.Reg.ZERO != 0x00 || OP3.Reg.ZERO != 0) REGERR = ERR_RF_OOB; break;
+    case MOV: if (OP1.Reg.ZERO != 0x00 || OP2.Reg.ZERO != 0x00) REGERR = ERR_RF_OOB; break;
+    case JMP: break;
+    case JLT: if (OP2.Reg.ZERO != 0x00 || OP3.Reg.ZERO != 0) REGERR = ERR_RF_OOB; break;
+    case JEQ: if (OP2.Reg.ZERO != 0x00 || OP3.Reg.ZERO != 0) REGERR = ERR_RF_OOB; break;
+    case JNE: if (OP2.Reg.ZERO != 0x00 || OP3.Reg.ZERO != 0) REGERR = ERR_RF_OOB; break;
+    case JGT: if (OP2.Reg.ZERO != 0x00 || OP3.Reg.ZERO != 0) REGERR = ERR_RF_OOB; break;
+    case JAL: break;
+    case NOR: if (OP1.Reg.ZERO != 0x00 || OP2.Reg.ZERO != 0x00 || OP3.Reg.ZERO != 0) REGERR = ERR_RF_OOB; break;
+    case ORR: if (OP1.Reg.ZERO != 0x00 || OP2.Reg.ZERO != 0x00 || OP3.Reg.ZERO != 0) REGERR = ERR_RF_OOB; break;
+    case AND: if (OP1.Reg.ZERO != 0x00 || OP2.Reg.ZERO != 0x00 || OP3.Reg.ZERO != 0) REGERR = ERR_RF_OOB; break;
+    case NOT: if (OP1.Reg.ZERO != 0x00 || OP2.Reg.ZERO != 0x00) REGERR = ERR_RF_OOB; break;
+    case XOR: if (OP1.Reg.ZERO != 0x00 || OP2.Reg.ZERO != 0x00 || OP3.Reg.ZERO != 0) REGERR = ERR_RF_OOB; break;
+    case NND: if (OP1.Reg.ZERO != 0x00 || OP2.Reg.ZERO != 0x00 || OP3.Reg.ZERO != 0) REGERR = ERR_RF_OOB; break;
+    case LIM: if (OP1.Reg.ZERO != 0x00) REGERR = ERR_RF_OOB; break;
+    case SBY: if (OP1.Reg.ZERO != 0x00 || OP2.Reg.ZERO != 0x00) REGERR = ERR_RF_OOB; break;
+    case LBY: if (OP1.Reg.ZERO != 0x00 || OP2.Reg.ZERO != 0x00) REGERR = ERR_RF_OOB; break;
+    case SWD: if (OP1.Reg.ZERO != 0x00 || OP2.Reg.ZERO != 0x00) REGERR = ERR_RF_OOB; break;
+    case LWD: if (OP1.Reg.ZERO != 0x00 || OP2.Reg.ZERO != 0x00) REGERR = ERR_RF_OOB; break;
+    case SLN: if (OP1.Reg.ZERO != 0x00 || OP2.Reg.ZERO != 0x00) REGERR = ERR_RF_OOB; break;
+    case LLN: if (OP1.Reg.ZERO != 0x00 || OP2.Reg.ZERO != 0x00) REGERR = ERR_RF_OOB; break;
+    case SYS: break; /* TODO : Malformed instruction if syscall not recognized */
+    case INT: break; /* TODO : Malformed instruction if SW interrupt not recognized */
+    case RET: break;
+    case TST: break;
+    case RST: break;
+    case PSH: if (OP1.Reg.ZERO != 0x00) REGERR = ERR_RF_OOB; break;
+    case POP: if (OP1.Reg.ZERO != 0x00) REGERR = ERR_RF_OOB; if (SP < sizeof(uint32_t)) REGERR = ERR_UNVALID_PTR; break;
+	default: REGERR = ERR_ILLG_INSTR; break;
+    }
+}
+
+void execute()
+{
+    //printf("EXECUTING PC[%d,%d] %s %d %d %d\n",
+    //    PC,
+    //    PC/sizeof(ecpu_instr_t),
+    //    opcode_name[OPCODE],
+    //    OP1.Val,
+    //    OP2.Val,
+    //    OP3.Val
+    //);
+    switch (OPCODE)
+    {
+    case ERR: return;/* PC = PC + sizeof(ecpu_instr_t); break;*/
+    case NOP: PC = PC + sizeof(ecpu_instr_t); break;
+    case SUM: 
+        REG(OP1.Reg.reg_type, OP1.Reg.reg_number) =
+        REG(OP2.Reg.reg_type, OP2.Reg.reg_number) + REG(OP3.Reg.reg_type, OP3.Reg.reg_number);
+        PC = PC + sizeof(ecpu_instr_t);
+        break;
+    case SUB:
+        REG(OP1.Reg.reg_type, OP1.Reg.reg_number) =
+        REG(OP2.Reg.reg_type, OP2.Reg.reg_number) - REG(OP3.Reg.reg_type, OP3.Reg.reg_number);
+        PC = PC + sizeof(ecpu_instr_t);
+        break;
+    case MUL:         
+        REG(OP1.Reg.reg_type, OP1.Reg.reg_number) =
+        REG(OP2.Reg.reg_type, OP2.Reg.reg_number) * REG(OP3.Reg.reg_type, OP3.Reg.reg_number);
+        PC = PC + sizeof(ecpu_instr_t);
+        break;
+    case DIV:
+        REG(OP1.Reg.reg_type, OP1.Reg.reg_number) =
+        REG(OP2.Reg.reg_type, OP2.Reg.reg_number) / REG(OP3.Reg.reg_type, OP3.Reg.reg_number);
+        PC = PC + sizeof(ecpu_instr_t);
+        break;
+    case MOV: 
+        REG(OP1.Reg.reg_type, OP1.Reg.reg_number) = REG(OP2.Reg.reg_type, OP2.Reg.reg_number);
+        PC = PC + sizeof(ecpu_instr_t);
+        break;
+    case JMP: PC = OP1.Val; break;
+    case JLT: PC = (REG(OP2.Reg.reg_type, OP2.Reg.reg_number) <  REG(OP3.Reg.reg_type, OP3.Reg.reg_number)) ? OP1.Val : PC + sizeof(ecpu_instr_t);  break;
+    case JEQ: PC = (REG(OP2.Reg.reg_type, OP2.Reg.reg_number) == REG(OP3.Reg.reg_type, OP3.Reg.reg_number)) ? OP1.Val : PC + sizeof(ecpu_instr_t);  break;
+    case JNE: PC = (REG(OP2.Reg.reg_type, OP2.Reg.reg_number) != REG(OP3.Reg.reg_type, OP3.Reg.reg_number)) ? OP1.Val : PC + sizeof(ecpu_instr_t);  break;
+    case JGT: PC = (REG(OP2.Reg.reg_type, OP2.Reg.reg_number) >  REG(OP3.Reg.reg_type, OP3.Reg.reg_number)) ? OP1.Val : PC + sizeof(ecpu_instr_t);  break;
+    case JAL: RETADR = PC + sizeof(ecpu_instr_t); PC = OP1.Val; break;
+    case NOR:
+        REG(OP1.Reg.reg_type, OP1.Reg.reg_number) =
+        ~(REG(OP2.Reg.reg_type, OP2.Reg.reg_number) | REG(OP3.Reg.reg_type, OP3.Reg.reg_number));
+        PC = PC + sizeof(ecpu_instr_t);
+        break;
+    case ORR:
+        REG(OP1.Reg.reg_type, OP1.Reg.reg_number) =
+        (REG(OP2.Reg.reg_type, OP2.Reg.reg_number) | REG(OP3.Reg.reg_type, OP3.Reg.reg_number));
+        PC = PC + sizeof(ecpu_instr_t);
+        break;
+    case AND:
+        REG(OP1.Reg.reg_type, OP1.Reg.reg_number) =
+        (REG(OP2.Reg.reg_type, OP2.Reg.reg_number) & REG(OP3.Reg.reg_type, OP3.Reg.reg_number));
+        PC = PC + sizeof(ecpu_instr_t);
+        break;
+    case NOT:
+        REG(OP1.Reg.reg_type, OP1.Reg.reg_number) = ~(REG(OP2.Reg.reg_type, OP2.Reg.reg_number));
+        PC = PC + sizeof(ecpu_instr_t);
+        break;
+    case XOR:
+        REG(OP1.Reg.reg_type, OP1.Reg.reg_number) =
+        (REG(OP2.Reg.reg_type, OP2.Reg.reg_number) ^ REG(OP3.Reg.reg_type, OP3.Reg.reg_number));
+        PC = PC + sizeof(ecpu_instr_t);
+        break;
+    case NND:
+        REG(OP1.Reg.reg_type, OP1.Reg.reg_number) =
+        ~(REG(OP2.Reg.reg_type, OP2.Reg.reg_number) & REG(OP3.Reg.reg_type, OP3.Reg.reg_number));
+        PC = PC + sizeof(ecpu_instr_t);
+        break;
+    case LIM:
+        REG(OP1.Reg.reg_type, OP1.Reg.reg_number) = OP2.Val;
+        PC = PC + sizeof(ecpu_instr_t);
+        break;
+    case SBY:
+    {
+        uint64_t mem_address = REG(OP1.Reg.reg_type, OP1.Reg.reg_number);
+        uint8_t byte_to_write = REG(OP2.Reg.reg_type, OP2.Reg.reg_number) & 0xFF;
+        uint8_t* dest = reinterpret_cast<uint8_t*>(mem(mem_address));
+        *dest = byte_to_write;
+        PC = PC + sizeof(ecpu_instr_t);
+        break;
+    }
+    case LBY:
+    {
+        REG(OP1.Reg.reg_type, OP1.Reg.reg_number);
+        uint64_t mem_address = REG(OP2.Reg.reg_type, OP2.Reg.reg_number);
+        REG(OP1.Reg.reg_type, OP1.Reg.reg_number) = *reinterpret_cast<uint8_t*>(mem(mem_address));
+        PC = PC + sizeof(ecpu_instr_t);
+        break;
+    }
+    case SWD:
+    {
+        uint64_t mem_address = REG(OP1.Reg.reg_type, OP1.Reg.reg_number);
+        uint16_t word_to_write = REG(OP2.Reg.reg_type, OP2.Reg.reg_number) & 0xFFFF;
+        uint16_t* dest = reinterpret_cast<uint16_t*>(mem(mem_address));
+        *dest = word_to_write;
+        PC = PC + sizeof(ecpu_instr_t);
+        break;
+    }
+    case LWD:
+    {
+        REG(OP1.Reg.reg_type, OP1.Reg.reg_number);
+        uint64_t mem_address = REG(OP2.Reg.reg_type, OP2.Reg.reg_number);
+        REG(OP1.Reg.reg_type, OP1.Reg.reg_number) = *reinterpret_cast<uint16_t*>(mem(mem_address));
+        PC = PC + sizeof(ecpu_instr_t);
+        break;
+    }
+    case SLN:
+    {
+        uint64_t mem_address = REG(OP1.Reg.reg_type, OP1.Reg.reg_number);
+        uint32_t long_to_write = REG(OP2.Reg.reg_type, OP2.Reg.reg_number) & 0xFFFFFFFF;
+        uint32_t* dest = reinterpret_cast<uint32_t*>(mem(mem_address));
+        *dest = long_to_write;
+        PC = PC + sizeof(ecpu_instr_t);
+        break;
+    }
+    case LLN:
+    {
+        REG(OP1.Reg.reg_type, OP1.Reg.reg_number);
+        uint32_t mem_address = REG(OP2.Reg.reg_type, OP2.Reg.reg_number);
+        REG(OP1.Reg.reg_type, OP1.Reg.reg_number) = *reinterpret_cast<uint32_t*>(mem(mem_address));
+        PC = PC + sizeof(ecpu_instr_t);
+        break;
+    }
+    case SYS:
+        syscall[OP1.Val](mem(REG(1, 0)));
+        PC = PC + sizeof(ecpu_instr_t);
+        break; /* TODO : Syscall */
+    case INT: PC = PC + sizeof(ecpu_instr_t); break; /* TODO : Interrupt */
+    case RET: PC = RETADR; break;
+    case TST: PC = PC + sizeof(ecpu_instr_t); break; /* TODO : Test error */
+    case RST: PC = 0; break;
+    case PSH:
+        *reinterpret_cast<uint32_t*>(stack(SP)) = REG(OP1.Reg.reg_type, OP1.Reg.reg_number);
+        SP += sizeof(uint32_t);
+        PC = PC + sizeof(ecpu_instr_t);
+        break;
+    case POP:
+        SP -= sizeof(uint32_t);
+        REG(OP1.Reg.reg_type, OP1.Reg.reg_number) = *reinterpret_cast<uint32_t*>(stack(SP));
+        PC = PC + sizeof(ecpu_instr_t);
+        break;
+    default: PC = PC + sizeof(ecpu_instr_t); break;
+    }
+}
+
+void cpu_print()
+{
+    printf("PC: 0x%X\n", PC);
+    printf("SP: 0x%X\n", SP);
+    printf("RETADR: 0x%X\n", RETADR);
+    printf("REGER: 0x%X\n", REGERR);
+    printf("Local: [ ");
+    for (uint32_t i = 0; i < LOC_SIZE; i++)
+    {
+        printf("0x%llX ", L(i));
+    }
+    printf("]\n");
+    printf("Global: [ ");
+    for (uint32_t i = 0; i < LOC_SIZE; i++)
+    {
+        printf("0x%llX ", G(i));
+    }
+    printf("]\n");
+}
