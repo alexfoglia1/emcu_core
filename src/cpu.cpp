@@ -35,7 +35,7 @@ static const ecpu_syscall_func_t syscall[SYSCALL_SIZE] =
 #define GLB_SIZE   (sizeof(_ecpu_regs.registers[1]) / sizeof(_ecpu_regs.registers[1][0]))
 #define LOC_SIZE   (sizeof(_ecpu_regs.registers[0]) / sizeof(_ecpu_regs.registers[0][0]))
 
-static const char* opcode_name[OPCODE_SIZE]
+static const char* cpu_opcode_name[OPCODE_SIZE]
 {
     "ERR",
     "NOP",
@@ -289,22 +289,26 @@ void execute()
     }
 }
 
-void cpu_print()
+void cpu_read_reg_file(ecpu_reg_file_t* reg)
 {
-    printf("PC: 0x%X\n", PC);
-    printf("SP: 0x%X\n", SP);
-    printf("RETADR: 0x%X\n", RETADR);
-    printf("REGER: 0x%X\n", REGERR);
-    printf("Local: [ ");
-    for (uint32_t i = 0; i < LOC_SIZE; i++)
+    reg->error  = REGERR;
+    reg->ra     = RETADR;
+    reg->pc     = PC;
+    reg->sp     = SP;
+
+    for (uint8_t i = 0; i < 32; i++)
     {
-        printf("0x%llX ", L(i));
+        reg->registers[0][i] = REG(0, i);
+        reg->registers[1][i] = REG(1, i);
     }
-    printf("]\n");
-    printf("Global: [ ");
-    for (uint32_t i = 0; i < LOC_SIZE; i++)
-    {
-        printf("0x%llX ", G(i));
-    }
-    printf("]\n");
+}
+
+const char* cpu_opcode_to_name(ecpu_opcode_t opcode)
+{
+    int idx = static_cast<int>(opcode);
+
+    if (idx < OPCODE_SIZE)
+        return cpu_opcode_name[idx];
+    else
+        return "ILL";
 }

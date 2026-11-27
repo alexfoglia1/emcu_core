@@ -94,7 +94,8 @@ typedef enum
 	SYSCALL_SIZE
 } ecpu_syscall_t;
 
-void cpu_print();
+void cpu_read_reg_file(ecpu_reg_file_t* reg);
+const char* cpu_opcode_to_name(ecpu_opcode_t opcode);
 
 void cpu_init();
 void fetch();
