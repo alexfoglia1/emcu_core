@@ -3,7 +3,8 @@
 #include <string.h>
 
 static emem_map_t _mem_map;
-
+static uint32_t* heap_map;
+static uint32_t heap_highest;
 
 void mem_init(void* base_address)
 {
@@ -22,14 +23,39 @@ void mem_init(void* base_address)
 	_mem_map.stack.free = 0;
 	_mem_map.stack.segment = NULL;
 
+	_mem_map.heap.base = DATA();
+	_mem_map.heap.size = 0;
+	_mem_map.heap.free = 0;
+	_mem_map.heap.segment = NULL;
+
 	_mem_map.vmem.base = VMEM();
 	_mem_map.vmem.size = VMEM_SIZE;
 	_mem_map.vmem.free = VMEM_SIZE;
 	_mem_map.vmem.segment = (reinterpret_cast<uint8_t*>(base_address)) + TEXT_SIZE + DATA_SIZE;
+
+	heap_map = NULL;
+	heap_highest = 0;
 }
 
 emem_prog_err_t mem_program(emem_elf_hdr_t* elf)
 {
+	if (heap_map)
+	{
+		delete[] heap_map;
+		heap_map = NULL;
+		heap_highest = 0;
+
+		_mem_map.heap.base = DATA();
+		_mem_map.heap.segment = NULL;
+		_mem_map.heap.size = 0;
+		_mem_map.heap.free = 0;
+
+		_mem_map.stack.base = DATA();
+		_mem_map.stack.segment = NULL;
+		_mem_map.stack.size = 0;
+		_mem_map.stack.free = 0;
+	}
+
 	emem_prog_err_t return_value = EMEM_PROG_NO_ERROR;
 
 	uint32_t text_size = elf->elf_size - elf->data_size;
@@ -85,6 +111,14 @@ emem_prog_err_t mem_program(emem_elf_hdr_t* elf)
 		_mem_map.stack.free = stack_demand;
 		_mem_map.stack.base = _mem_map.data.base + data_size;
 		_mem_map.stack.segment = &_mem_map.data.segment[data_size];
+
+		_mem_map.heap.size = _mem_map.data.size - _mem_map.stack.size - data_size;
+		_mem_map.heap.free = _mem_map.heap.size;
+		_mem_map.heap.base = _mem_map.stack.base + _mem_map.stack.size;
+		_mem_map.heap.segment = &_mem_map.data.segment[data_size + _mem_map.stack.size];
+
+		heap_map = new uint32_t[_mem_map.heap.size];
+		memset(heap_map, 0x00, _mem_map.heap.size * sizeof(uint32_t));
 	}
 
 	return return_value;
@@ -96,25 +130,90 @@ void* stack(uint32_t offset)
 	{
 		return reinterpret_cast<void*>(&_mem_map.stack.segment[offset]);
 	}
-
+	
 	return NULL;
+}
+
+uint32_t heap_alloc(uint32_t size)
+{
+	uint32_t retval = 0xFFFFFFFF;
+	if (_mem_map.heap.segment && size < _mem_map.heap.free)
+	{
+		for (uint32_t i = 0; i < _mem_map.heap.size; i++)
+		{
+			if (heap_map[i] == 0)
+			{
+				uint32_t available_at_i = 0;
+				for (uint32_t j = 0; j < size; j++)
+				{
+					if (heap_map[i + j] != 0)
+					{
+						break;
+					}
+					else
+					{
+						available_at_i += 1;
+					}
+				}
+
+				if (available_at_i == size)
+				{
+					if (i + size > heap_highest)
+					{
+						heap_highest = i + size;
+					}
+
+					heap_map[i] = size;
+					for (uint32_t j = 1; j < size; j++)
+						heap_map[i + j] = 0xFFFFFFFF;
+
+					retval = _mem_map.heap.base + i;
+
+					_mem_map.heap.free -= size;
+					break;
+				}
+			}
+		}
+	}
+
+	return retval;
+}
+
+bool heap_free(uint32_t address)
+{
+	if (address >= _mem_map.heap.base && address < _mem_map.heap.base + _mem_map.heap.size)
+	{
+		uint32_t offset = address - _mem_map.heap.base;
+		if (heap_map[offset] > 0)
+		{
+			uint32_t allocated_size = heap_map[offset];
+			
+			memset(&heap_map[offset], 0x00, allocated_size * sizeof(uint32_t));
+			memset(&_mem_map.heap.segment[offset], 0x00, allocated_size);
+
+			_mem_map.heap.free += allocated_size;
+			return true;
+		}
+	}
+
+	return false;
 }
 
 void* mem(uint32_t address)
 {
-	if (address >= TEXT() && address < DATA())
+	if (address >= _mem_map.text.base && address < _mem_map.data.base)
 	{
-		uint32_t offset = address - TEXT();
+		uint32_t offset = address - _mem_map.text.base;
 		return reinterpret_cast<void*>(&_mem_map.text.segment[offset]);
 	}
-	else if (address >= DATA() && address < VMEM())
+	else if (address >= _mem_map.data.base && address < _mem_map.vmem.base)
 	{
-		uint32_t offset = address - DATA();
+		uint32_t offset = address - _mem_map.data.base;
 		return reinterpret_cast<void*>(&_mem_map.data.segment[offset]);
 	}
-	else if (address >= VMEM() && address < TOTAL())
+	else if (address >= _mem_map.vmem.base && address < (_mem_map.vmem.base + _mem_map.vmem.size))
 	{
-		uint32_t offset = address - VMEM();
+		uint32_t offset = address - _mem_map.vmem.base;
 		return reinterpret_cast<void*>(&_mem_map.vmem.segment[offset]);
 	}
 
@@ -148,6 +247,11 @@ void mem_read_map(emem_map_t* map)
 	map->stack.size = _mem_map.stack.size;
 	map->stack.segment = _mem_map.stack.segment;
 
+	map->heap.base = _mem_map.heap.base;
+	map->heap.free = _mem_map.heap.free;
+	map->heap.size = _mem_map.heap.size;
+	map->heap.segment = _mem_map.heap.segment;
+
 	map->text.base = _mem_map.text.base;
 	map->text.free = _mem_map.text.free;
 	map->text.size = _mem_map.text.size;
@@ -157,4 +261,27 @@ void mem_read_map(emem_map_t* map)
 	map->vmem.free = _mem_map.vmem.free;
 	map->vmem.size = _mem_map.vmem.size;
 	map->vmem.segment = _mem_map.vmem.segment;
+}
+
+uint32_t mem_heap_highest_address()
+{
+	return heap_highest;
+}
+
+void mem_read_heap_map(uint32_t* map, uint32_t highest_address)
+{
+	for (uint32_t i = 0; i < highest_address; i++)
+	{
+		map[i] = heap_map[i];
+	}
+}
+
+uint32_t mem_vmem_stride()
+{
+	return VMEM_STRIDE;
+}
+
+uint32_t mem_vmem_height()
+{
+	return VMEM_HEIGHT;
 }

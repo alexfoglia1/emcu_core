@@ -23,6 +23,7 @@ static const ecpu_syscall_func_t syscall[SYSCALL_SIZE] =
 
 #define PC		   _ecpu_regs.pc
 #define SP         _ecpu_regs.sp
+#define FP         _ecpu_regs.fp
 #define REGERR	   _ecpu_regs.error
 #define RETADR	   _ecpu_regs.ra
 #define OPCODE     _instruction->opcode
@@ -69,7 +70,9 @@ static const char* cpu_opcode_name[OPCODE_SIZE]
     "TST",
     "RST",
     "PSH",
-    "POP"
+    "POP",
+    "MAL",
+    "MFR"
 };
 
 void cpu_init()
@@ -78,6 +81,7 @@ void cpu_init()
     SP     = 0x00;
     RETADR = 0x00;
 	REGERR = 0x00;
+
 
 	for (uint32_t i = 0; i < GLB_SIZE; i++)
 	{
@@ -135,44 +139,90 @@ void decode()
     case RST: break;
     case PSH: if (OP1.Reg.ZERO != 0x00) REGERR = ERR_RF_OOB; break;
     case POP: if (OP1.Reg.ZERO != 0x00) REGERR = ERR_RF_OOB; if (SP < sizeof(uint32_t)) REGERR = ERR_UNVALID_PTR; break;
+    case MAL: if (OP1.Reg.ZERO != 0x00) REGERR = ERR_RF_OOB; break;
+    case MFR: if (OP1.Reg.ZERO != 0x00) REGERR = ERR_RF_OOB; break;
 	default: REGERR = ERR_ILLG_INSTR; break;
     }
 }
 
 void execute()
 {
-    //printf("EXECUTING PC[%d,%d] %s %d %d %d\n",
-    //    PC,
-    //    PC/sizeof(ecpu_instr_t),
-    //    opcode_name[OPCODE],
-    //    OP1.Val,
-    //    OP2.Val,
-    //    OP3.Val
-    //);
     switch (OPCODE)
     {
-    case ERR: return;/* PC = PC + sizeof(ecpu_instr_t); break;*/
+    case ERR: return;
     case NOP: PC = PC + sizeof(ecpu_instr_t); break;
-    case SUM: 
-        REG(OP1.Reg.reg_type, OP1.Reg.reg_number) =
-        REG(OP2.Reg.reg_type, OP2.Reg.reg_number) + REG(OP3.Reg.reg_type, OP3.Reg.reg_number);
+    case SUM:
+    {
+        int64_t a = static_cast<int32_t>(REG(OP2.Reg.reg_type, OP2.Reg.reg_number));
+        int64_t b = static_cast<int32_t>(REG(OP3.Reg.reg_type, OP3.Reg.reg_number));
+        int64_t result = a + b;
+
+        if (result > INT32_MAX)
+            REGERR = ERR_OVERFLOW;
+        else if (result < INT32_MIN)
+            REGERR = ERR_UNDERFLOW;
+
+        REG(OP1.Reg.reg_type, OP1.Reg.reg_number) = static_cast<uint32_t>(result);
+
         PC = PC + sizeof(ecpu_instr_t);
         break;
+    }
     case SUB:
-        REG(OP1.Reg.reg_type, OP1.Reg.reg_number) =
-        REG(OP2.Reg.reg_type, OP2.Reg.reg_number) - REG(OP3.Reg.reg_type, OP3.Reg.reg_number);
+    {
+        int64_t a = static_cast<int32_t>(REG(OP2.Reg.reg_type, OP2.Reg.reg_number));
+        int64_t b = static_cast<int32_t>(REG(OP3.Reg.reg_type, OP3.Reg.reg_number));
+        int64_t result = a - b;
+
+        if (result > INT32_MAX)
+            REGERR = ERR_OVERFLOW;
+        else if (result < INT32_MIN)
+            REGERR = ERR_UNDERFLOW;
+
+        REG(OP1.Reg.reg_type, OP1.Reg.reg_number) = static_cast<uint32_t>(result);
+
         PC = PC + sizeof(ecpu_instr_t);
         break;
-    case MUL:         
-        REG(OP1.Reg.reg_type, OP1.Reg.reg_number) =
-        REG(OP2.Reg.reg_type, OP2.Reg.reg_number) * REG(OP3.Reg.reg_type, OP3.Reg.reg_number);
+    }
+    case MUL:
+    {
+        int64_t a = static_cast<int32_t>(REG(OP2.Reg.reg_type, OP2.Reg.reg_number));
+        int64_t b = static_cast<int32_t>(REG(OP3.Reg.reg_type, OP3.Reg.reg_number));
+        int64_t result = a * b;
+
+        if (result > INT32_MAX)
+            REGERR = ERR_OVERFLOW;
+        else if (result < INT32_MIN)
+            REGERR = ERR_UNDERFLOW;
+
+        REG(OP1.Reg.reg_type, OP1.Reg.reg_number) = static_cast<uint32_t>(result);
+
         PC = PC + sizeof(ecpu_instr_t);
         break;
+    }
     case DIV:
-        REG(OP1.Reg.reg_type, OP1.Reg.reg_number) =
-        REG(OP2.Reg.reg_type, OP2.Reg.reg_number) / REG(OP3.Reg.reg_type, OP3.Reg.reg_number);
+    {
+        int64_t a = static_cast<int32_t>(REG(OP2.Reg.reg_type, OP2.Reg.reg_number));
+        int64_t b = static_cast<int32_t>(REG(OP3.Reg.reg_type, OP3.Reg.reg_number));
+
+        if (b == 0)
+        {
+            REGERR = ERR_ZERO_DIV;
+        }
+        else
+        {
+            int64_t result = a / b;
+
+            if (result > INT32_MAX)
+                REGERR = ERR_OVERFLOW;
+            else if (result < INT32_MIN)
+                REGERR = ERR_UNDERFLOW;
+
+            REG(OP1.Reg.reg_type, OP1.Reg.reg_number) = static_cast<uint32_t>(result);
+        }
+
         PC = PC + sizeof(ecpu_instr_t);
         break;
+    }
     case MOV: 
         REG(OP1.Reg.reg_type, OP1.Reg.reg_number) = REG(OP2.Reg.reg_type, OP2.Reg.reg_number);
         PC = PC + sizeof(ecpu_instr_t);
@@ -182,7 +232,12 @@ void execute()
     case JEQ: PC = (REG(OP2.Reg.reg_type, OP2.Reg.reg_number) == REG(OP3.Reg.reg_type, OP3.Reg.reg_number)) ? OP1.Val : PC + sizeof(ecpu_instr_t);  break;
     case JNE: PC = (REG(OP2.Reg.reg_type, OP2.Reg.reg_number) != REG(OP3.Reg.reg_type, OP3.Reg.reg_number)) ? OP1.Val : PC + sizeof(ecpu_instr_t);  break;
     case JGT: PC = (REG(OP2.Reg.reg_type, OP2.Reg.reg_number) >  REG(OP3.Reg.reg_type, OP3.Reg.reg_number)) ? OP1.Val : PC + sizeof(ecpu_instr_t);  break;
-    case JAL: RETADR = PC + sizeof(ecpu_instr_t); PC = OP1.Val; break;
+    case JAL:
+    {   
+        RETADR = PC + sizeof(ecpu_instr_t);
+        PC = OP1.Val;
+        break;
+    }
     case NOR:
         REG(OP1.Reg.reg_type, OP1.Reg.reg_number) =
         ~(REG(OP2.Reg.reg_type, OP2.Reg.reg_number) | REG(OP3.Reg.reg_type, OP3.Reg.reg_number));
@@ -276,13 +331,34 @@ void execute()
     case TST: PC = PC + sizeof(ecpu_instr_t); break; /* TODO : Test error */
     case RST: PC = 0; break;
     case PSH:
-        *reinterpret_cast<uint32_t*>(stack(SP)) = REG(OP1.Reg.reg_type, OP1.Reg.reg_number);
+        if (OP1.Reg.reg_ra == 0) *reinterpret_cast<uint32_t*>(stack(SP)) = REG(OP1.Reg.reg_type, OP1.Reg.reg_number);
+        else *reinterpret_cast<uint32_t*>(stack(SP)) = RETADR;
         SP += sizeof(uint32_t);
         PC = PC + sizeof(ecpu_instr_t);
         break;
     case POP:
         SP -= sizeof(uint32_t);
-        REG(OP1.Reg.reg_type, OP1.Reg.reg_number) = *reinterpret_cast<uint32_t*>(stack(SP));
+        if (OP1.Reg.reg_ra == 0) REG(OP1.Reg.reg_type, OP1.Reg.reg_number) = *reinterpret_cast<uint32_t*>(stack(SP));
+        else RETADR = *reinterpret_cast<uint32_t*>(stack(SP));
+
+        PC = PC + sizeof(ecpu_instr_t);
+        break;
+    case MAL:
+    {
+        uint32_t address = heap_alloc(OP2.Val);
+
+        if (address == 0xFFFFFFFF)
+        {
+            REGERR = ERR_UNVALID_PTR;
+        }
+
+        REG(OP1.Reg.reg_type, OP1.Reg.reg_number) = address;
+        PC = PC + sizeof(ecpu_instr_t);
+        break;
+    }
+    case MFR:
+        if (!heap_free(REG(OP1.Reg.reg_type, OP1.Reg.reg_number)))
+            REGERR = ERR_UNVALID_PTR;
         PC = PC + sizeof(ecpu_instr_t);
         break;
     default: PC = PC + sizeof(ecpu_instr_t); break;
