@@ -66,5 +66,6 @@ void mem_read_heap_map(uint32_t* heap_map, uint32_t highest_address);
 uint32_t mem_heap_highest_address();
 uint32_t mem_vmem_stride();
 uint32_t mem_vmem_height();
+void mem_vmem_set_dirty(bool is_dirty);
 
 #pragma pack(pop)

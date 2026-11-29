@@ -92,6 +92,7 @@ typedef enum
 typedef enum
 {
 	SYSCALL_PRINT = 0x00,
+	SYSCALL_VSYNC = 0x01,
 
 	SYSCALL_SIZE
 } ecpu_syscall_t;

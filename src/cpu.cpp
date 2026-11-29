@@ -2,23 +2,36 @@
 
 #include "cpu.h"
 #include "mem.h"
+#include "EasyMCU.h"
 
 #include <stdbool.h>
 #include <stdio.h>
+#include <string.h>
 
-/** Todo syscall.c **/
+static size_t _print_row;
+static size_t _print_col;
+
+/** Todo syscall.cpp **/
 void syscall_print(void* args)
 {
-    /** Print syscall : assuming args is pointer to 1 const char* **/
-    const char* string = reinterpret_cast<const char*>(args);
-    printf("%s", string);
+    /** Print syscall : assuming args is pointer to 1 char* **/
+    char* string = reinterpret_cast<char*>(args);
+  
+    EasyMCU_printf(string, mem(VMEM()), _print_col, _print_row);
+}
+
+void syscall_vsync(void* args)
+{
+    /** Generate signal video sync **/
+    mem_vmem_set_dirty(true);
 }
 
 static ecpu_reg_file_t _ecpu_regs;
 static ecpu_instr_t* _instruction;
 static const ecpu_syscall_func_t syscall[SYSCALL_SIZE] =
 {
-    syscall_print
+    syscall_print,
+    syscall_vsync
 };
 
 #define PC		   _ecpu_regs.pc
@@ -82,7 +95,6 @@ void cpu_init()
     RETADR = 0x00;
 	REGERR = 0x00;
 
-
 	for (uint32_t i = 0; i < GLB_SIZE; i++)
 	{
         G(i) = 0;
@@ -94,6 +106,9 @@ void cpu_init()
 	}
 
 	_instruction = NULL;
+
+    _print_row = 0;
+    _print_col = 0;
 }
 
 void fetch()

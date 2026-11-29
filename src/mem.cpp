@@ -285,3 +285,8 @@ uint32_t mem_vmem_height()
 {
 	return VMEM_HEIGHT;
 }
+
+void mem_vmem_set_dirty(bool is_dirty)
+{
+	_mem_map.vmem.free = is_dirty ? 0 : _mem_map.vmem.size;
+}
