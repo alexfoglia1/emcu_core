@@ -33,7 +33,7 @@ typedef struct
 	uint32_t error;
 } ecpu_reg_file_t;
 
-typedef void (*ecpu_syscall_func_t)(void*);
+typedef uint32_t (*ecpu_syscall_func_t)(void*);
 
 typedef enum
 {
@@ -93,6 +93,9 @@ typedef enum
 {
 	SYSCALL_PRINT = 0x00,
 	SYSCALL_VSYNC = 0x01,
+	SYSCALL_KEYPR = 0x02,
+	SYSCALL_TICKS = 0x03,
+	SYSCALL_SLEEP = 0x04,
 
 	SYSCALL_SIZE
 } ecpu_syscall_t;

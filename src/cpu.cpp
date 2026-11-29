@@ -12,18 +12,41 @@ static size_t _print_row;
 static size_t _print_col;
 
 /** Todo syscall.cpp **/
-void syscall_print(void* args)
+uint32_t syscall_print(void* args)
 {
     /** Print syscall : assuming args is pointer to 1 char* **/
     char* string = reinterpret_cast<char*>(args);
   
     EasyMCU_printf(string, mem(VMEM()), _print_col, _print_row);
+    return 0;
 }
 
-void syscall_vsync(void* args)
+uint32_t syscall_vsync(void* args)
 {
     /** Generate signal video sync **/
     mem_vmem_set_dirty(true);
+    return 0;
+}
+
+uint32_t syscall_keypress(void* args)
+{
+    /** Keypress syscall : assuming args is keystroke **/
+    int key = *reinterpret_cast<int*>(args);
+
+    return EasyMCU_IsKeyPressed(key) ? 1 : 0;
+}
+
+uint32_t syscall_ticks(void* args)
+{
+    return EasyMCU_GetTicks();
+}
+
+uint32_t syscall_sleep(void* args)
+{
+    /** Keypress syscall : assuming args is milliseconds **/
+    uint32_t millis = *reinterpret_cast<uint32_t*>(args);
+
+    return EasyMCU_Sleep(millis);
 }
 
 static ecpu_reg_file_t _ecpu_regs;
@@ -31,7 +54,10 @@ static ecpu_instr_t* _instruction;
 static const ecpu_syscall_func_t syscall[SYSCALL_SIZE] =
 {
     syscall_print,
-    syscall_vsync
+    syscall_vsync,
+    syscall_keypress,
+    syscall_ticks,
+    syscall_sleep
 };
 
 #define PC		   _ecpu_regs.pc
@@ -338,7 +364,7 @@ void execute()
         break;
     }
     case SYS:
-        syscall[OP1.Val](mem(REG(1, 0)));
+        REG(1, 31) = syscall[OP1.Val](mem(REG(1, 0)));
         PC = PC + sizeof(ecpu_instr_t);
         break; /* TODO : Syscall */
     case INT: PC = PC + sizeof(ecpu_instr_t); break; /* TODO : Interrupt */

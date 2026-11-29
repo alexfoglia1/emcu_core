@@ -1,8 +1,14 @@
-#include "EasyMCU.h"
-#include "mem.h"
-
+#include <Windows.h>
 #include <stdint.h>
 #include <string.h>
+
+#include "EasyMCU.h"
+
+#ifdef TEXT
+#undef TEXT
+#endif
+
+#include "mem.h"
 
 
 #define H 1
@@ -1353,8 +1359,27 @@ void EasyMCU_printf(char* string, void* vmem, size_t& x, size_t& y)
 	}
 }
 
+bool EasyMCU_IsKeyPressed(int key)
+{
+    return (GetAsyncKeyState(key) & 0x8000) != 0;
+}
+
+uint32_t EasyMCU_GetTicks()
+{
+	return static_cast<uint32_t>(GetTickCount64());
+}
+
+uint32_t EasyMCU_Sleep(uint32_t millis)
+{
+	Sleep(millis);
+
+	return 0;
+}
+
+
 
 int EasyMCU_init(void)
 {
     return 0;
 }
+
