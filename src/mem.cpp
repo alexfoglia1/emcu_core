@@ -10,21 +10,25 @@ void mem_init()
 	_mem_map.ram.max  = RAM_MAX;
 	_mem_map.ram.size = RAM_SIZE;
 	_mem_map.ram.segment = new uint8_t[RAM_SIZE];
+	memset(_mem_map.ram.segment, 0x00, RAM_SIZE);
 	
 	_mem_map.rom.base = ROM_BASE;
 	_mem_map.rom.max  = ROM_MAX;
 	_mem_map.rom.size = ROM_SIZE;
 	_mem_map.rom.segment = new uint8_t[ROM_SIZE];
+	memset(_mem_map.rom.segment, 0x00, ROM_SIZE);
 
 	_mem_map.vmem.base = VMEM_BASE;
 	_mem_map.vmem.max  = VMEM_MAX;
 	_mem_map.vmem.size = VMEM_SIZE;
 	_mem_map.vmem.segment = new uint8_t[VMEM_SIZE];
+	memset(_mem_map.vmem.segment, 0x00, VMEM_SIZE);
 
 	_mem_map.vmem_flags.base    = VMEM_FLAGS_BASE;
 	_mem_map.vmem_flags.max	    = VMEM_FLAGS_MAX;
 	_mem_map.vmem_flags.size    = VMEM_FLAGS_SIZE;
 	_mem_map.vmem_flags.segment = new uint8_t[VMEM_FLAGS_SIZE];
+	memset(_mem_map.vmem_flags.segment, 0x00, VMEM_FLAGS_SIZE);
 }
 
 emem_prog_err_t mem_program(emem_elf_hdr_t* elf)

@@ -4,15 +4,8 @@
 
 #include "EasyMCU.h"
 
-#ifdef TEXT
-#undef TEXT
-#endif
-
-#include "mem.h"
-
 #define IMG_W VMEM_STRIDE
 #define IMG_H VMEM_HEIGHT
-
 
 uint8_t* _font = NULL;
 
@@ -51,7 +44,6 @@ void symbol_overlay(uint8_t* image, size_t symbol_offset, size_t& x, size_t& y)
 	x += 5;
 }
 
-
 static void string_overlay(uint8_t* image, const char* buf, size_t& x, size_t& y)
 {
 	size_t _x = x;
@@ -86,7 +78,6 @@ static void string_overlay(uint8_t* image, const char* buf, size_t& x, size_t& y
 	y = _y;
 }
 
-
 void EasyMCU_printf(char* string, void* vmem, size_t& x, size_t& y)
 {
 	if (vmem)
@@ -112,12 +103,18 @@ uint32_t EasyMCU_Sleep(uint32_t millis)
 	return 0;
 }
 
-
-
-int EasyMCU_init(void* font)
+int EasyMCU_init(emem_elf_hdr_t* firmware)
 {
-	_font = reinterpret_cast<uint8_t*>(font);
+	_font = NULL;
+
+	mem_init();
+	cpu_init();
+
+	if (firmware != NULL)
+	{
+		mem_program(firmware);
+		_font = reinterpret_cast<uint8_t*>(mem(firmware->data_base));
+	}
 
     return 0;
 }
-
