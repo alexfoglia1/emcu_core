@@ -17,14 +17,16 @@ uint32_t syscall_print(void* args)
     /** Print syscall : assuming args is pointer to 1 char* **/
     char* string = reinterpret_cast<char*>(args);
   
-    EasyMCU_printf(string, mem(VMEM()), _print_col, _print_row);
+    EasyMCU_printf(string, mem(VMEM_BASE), _print_col, _print_row);
     return 0;
 }
 
 uint32_t syscall_vsync(void* args)
 {
     /** Generate signal video sync **/
-    mem_vmem_set_dirty(true);
+    uint8_t flags = *reinterpret_cast<uint8_t*>(mem(VMEM_FLAGS_BASE));
+    flags |= VMEM_FLAG_VSYNC;
+    *reinterpret_cast<uint8_t*>(mem(VMEM_FLAGS_BASE)) = flags;
     return 0;
 }
 
@@ -110,14 +112,34 @@ static const char* cpu_opcode_name[OPCODE_SIZE]
     "RST",
     "PSH",
     "POP",
-    "MAL",
-    "MFR"
 };
+
+static void load_firmware()
+{
+    FILE* f = fopen("firmware.eelf", "rb");
+
+    emem_elf_hdr_t elf_desc{};
+    fread(&elf_desc, 1, 16, f);
+    elf_desc.data = new uint8_t[elf_desc.data_size];
+    fread(elf_desc.data, elf_desc.data_size, 1, f);
+    elf_desc.text = NULL;
+    
+    fclose(f);
+
+    mem_init();
+    emem_prog_err_t err = mem_program(&elf_desc);
+    printf("firmware.eelf program result(%d)\n", err);
+
+    /** Per ora glielo passo perchè la logica di print è ancora in EasyMCU.dll, poi dovrà essere nel firmware **/
+    EasyMCU_init(mem(elf_desc.data_base));
+    delete[] elf_desc.data;
+}
 
 void cpu_init()
 {
 	PC	   = 0x00;
     SP     = 0x00;
+    FP     = 0x00;
     RETADR = 0x00;
 	REGERR = 0x00;
 
@@ -135,6 +157,8 @@ void cpu_init()
 
     _print_row = 0;
     _print_col = 0;
+
+    load_firmware();
 }
 
 void fetch()
@@ -180,8 +204,6 @@ void decode()
     case RST: break;
     case PSH: if (OP1.Reg.ZERO != 0x00) REGERR = ERR_RF_OOB; break;
     case POP: if (OP1.Reg.ZERO != 0x00) REGERR = ERR_RF_OOB; if (SP < sizeof(uint32_t)) REGERR = ERR_UNVALID_PTR; break;
-    case MAL: if (OP1.Reg.ZERO != 0x00) REGERR = ERR_RF_OOB; break;
-    case MFR: if (OP1.Reg.ZERO != 0x00) REGERR = ERR_RF_OOB; break;
 	default: REGERR = ERR_ILLG_INSTR; break;
     }
 }
@@ -309,7 +331,8 @@ void execute()
         PC = PC + sizeof(ecpu_instr_t);
         break;
     case LIM:
-        REG(OP1.Reg.reg_type, OP1.Reg.reg_number) = OP2.Val;
+        if (OP1.Reg.reg_fp == 0) REG(OP1.Reg.reg_type, OP1.Reg.reg_number) = OP2.Val;
+        else FP = OP2.Val;
         PC = PC + sizeof(ecpu_instr_t);
         break;
     case SBY:
@@ -372,34 +395,16 @@ void execute()
     case TST: PC = PC + sizeof(ecpu_instr_t); break; /* TODO : Test error */
     case RST: PC = 0; break;
     case PSH:
-        if (OP1.Reg.reg_ra == 0) *reinterpret_cast<uint32_t*>(stack(SP)) = REG(OP1.Reg.reg_type, OP1.Reg.reg_number);
-        else *reinterpret_cast<uint32_t*>(stack(SP)) = RETADR;
+        if (OP1.Reg.reg_ra == 0) *reinterpret_cast<uint32_t*>(mem(FP + SP)) = REG(OP1.Reg.reg_type, OP1.Reg.reg_number);
+        else *reinterpret_cast<uint32_t*>(mem(FP + SP)) = RETADR;
         SP += sizeof(uint32_t);
         PC = PC + sizeof(ecpu_instr_t);
         break;
     case POP:
         SP -= sizeof(uint32_t);
-        if (OP1.Reg.reg_ra == 0) REG(OP1.Reg.reg_type, OP1.Reg.reg_number) = *reinterpret_cast<uint32_t*>(stack(SP));
-        else RETADR = *reinterpret_cast<uint32_t*>(stack(SP));
+        if (OP1.Reg.reg_ra == 0) REG(OP1.Reg.reg_type, OP1.Reg.reg_number) = *reinterpret_cast<uint32_t*>(mem(FP + SP));
+        else RETADR = *reinterpret_cast<uint32_t*>(mem(FP + SP));
 
-        PC = PC + sizeof(ecpu_instr_t);
-        break;
-    case MAL:
-    {
-        uint32_t address = heap_alloc(OP2.Val);
-
-        if (address == 0xFFFFFFFF)
-        {
-            REGERR = ERR_UNVALID_PTR;
-        }
-
-        REG(OP1.Reg.reg_type, OP1.Reg.reg_number) = address;
-        PC = PC + sizeof(ecpu_instr_t);
-        break;
-    }
-    case MFR:
-        if (!heap_free(REG(OP1.Reg.reg_type, OP1.Reg.reg_number)))
-            REGERR = ERR_UNVALID_PTR;
         PC = PC + sizeof(ecpu_instr_t);
         break;
     default: PC = PC + sizeof(ecpu_instr_t); break;

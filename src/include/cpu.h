@@ -12,7 +12,8 @@ typedef union
 		uint32_t reg_number  :5;
 		uint32_t reg_type	 :1;
 		uint32_t reg_ra      :1;
-		uint32_t ZERO        :25;
+		uint32_t reg_fp      :1;
+		uint32_t ZERO        :24;
 	} Reg;
 } ecpu_operand_t;
 
@@ -30,6 +31,7 @@ typedef struct
 	uint32_t pc;
 	uint32_t ra;
 	uint32_t sp;
+	uint32_t fp;
 	uint32_t error;
 } ecpu_reg_file_t;
 
@@ -70,8 +72,7 @@ typedef enum
 	RST = 0x1E, /* HW Reset */
 	PSH = 0x1F, /* Push to stack */
 	POP = 0x20, /* Pop from stack */
-	MAL = 0x21, /* Mem Alloc */
-	MFR = 0x22, /* Mem Free */
+
 	OPCODE_SIZE
 } ecpu_opcode_t;
 
