@@ -112,6 +112,9 @@ static const char* cpu_opcode_name[OPCODE_SIZE]
     "RST",
     "PSH",
     "POP",
+    "JRG",
+    "SHL",
+    "SHR"
 };
 
 void cpu_init()
@@ -181,6 +184,9 @@ void decode()
     case _RST: break;
     case _PSH: if (OP1.Reg.ZERO != 0x00) REGERR = ERR_RF_OOB; break;
     case _POP: if (OP1.Reg.ZERO != 0x00) REGERR = ERR_RF_OOB; if (SP < sizeof(uint32_t)) REGERR = ERR_UNVALID_PTR; break;
+    case _JRG: if (OP1.Reg.ZERO != 0x00) REGERR = ERR_RF_OOB; break;
+    case _SHL: if (OP1.Reg.ZERO != 0x00 || OP2.Reg.ZERO != 0x00 || OP3.Reg.ZERO != 0) REGERR = ERR_RF_OOB; break;
+    case _SHR: if (OP1.Reg.ZERO != 0x00 || OP2.Reg.ZERO != 0x00 || OP3.Reg.ZERO != 0) REGERR = ERR_RF_OOB; break;
 	default: REGERR = ERR_ILLG_INSTR; break;
     }
 }
@@ -385,6 +391,9 @@ void execute()
 
         PC = PC + sizeof(ecpu_instr_t);
         break;
+    case _JRG: PC = REG(OP1.Reg.reg_type, OP1.Reg.reg_number); break;
+    case _SHL: REG(OP1.Reg.reg_type, OP1.Reg.reg_number) = REG(OP2.Reg.reg_type, OP2.Reg.reg_number) << REG(OP3.Reg.reg_type, OP3.Reg.reg_number); PC = PC + sizeof(ecpu_instr_t); break;
+    case _SHR: REG(OP1.Reg.reg_type, OP1.Reg.reg_number) = REG(OP2.Reg.reg_type, OP2.Reg.reg_number) >> REG(OP3.Reg.reg_type, OP3.Reg.reg_number); PC = PC + sizeof(ecpu_instr_t); break;
     default: PC = PC + sizeof(ecpu_instr_t); break;
     }
 }

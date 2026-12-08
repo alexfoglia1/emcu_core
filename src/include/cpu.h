@@ -72,7 +72,9 @@ typedef enum
 	_RST = 0x1E, /* HW Reset */
 	_PSH = 0x1F, /* Push to stack */
 	_POP = 0x20, /* Pop from stack */
-
+	_JRG = 0x21, /* Jump to register value */
+	_SHL = 0x22, /* Shift left register */
+	_SHR = 0x23, /* Shift right register */
 	OPCODE_SIZE
 } ecpu_opcode_t;
 
