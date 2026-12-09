@@ -2,7 +2,7 @@
 
 #include "cpu.h"
 #include "mem.h"
-#include "EasyMCU.h"
+#include "EMCU.h"
 
 #include <stdbool.h>
 #include <stdio.h>
@@ -17,7 +17,7 @@ uint32_t syscall_print(void* args)
     /** Print syscall : assuming args is pointer to 1 char* **/
     char* string = reinterpret_cast<char*>(args);
   
-    EasyMCU_printf(string, mem(VMEM_BASE, emem_access_type_t::EMEM_READ), _print_col, _print_row);
+    EMCU_printf(string, mem(VMEM_BASE, emem_access_type_t::EMEM_READ), _print_col, _print_row);
     return 0;
 }
 
@@ -35,12 +35,12 @@ uint32_t syscall_keypress(void* args)
     /** Keypress syscall : assuming args is keystroke **/
     int key = *reinterpret_cast<int*>(args);
 
-    return EasyMCU_IsKeyPressed(key) ? 1 : 0;
+    return EMCU_IsKeyPressed(key) ? 1 : 0;
 }
 
 uint32_t syscall_ticks(void* args)
 {
-    return EasyMCU_GetTicks();
+    return EMCU_GetTicks();
 }
 
 uint32_t syscall_sleep(void* args)
@@ -48,7 +48,7 @@ uint32_t syscall_sleep(void* args)
     /** Keypress syscall : assuming args is milliseconds **/
     uint32_t millis = *reinterpret_cast<uint32_t*>(args);
 
-    return EasyMCU_Sleep(millis);
+    return EMCU_Sleep(millis);
 }
 
 static ecpu_reg_file_t _ecpu_regs;

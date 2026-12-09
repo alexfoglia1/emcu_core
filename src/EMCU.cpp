@@ -2,7 +2,7 @@
 #include <stdint.h>
 #include <string.h>
 
-#include "EasyMCU.h"
+#include "EMCU.h"
 
 #define IMG_W VMEM_STRIDE
 #define IMG_H VMEM_HEIGHT
@@ -78,7 +78,7 @@ static void string_overlay(uint8_t* image, const char* buf, size_t& x, size_t& y
 	y = _y;
 }
 
-void EasyMCU_printf(char* string, void* vmem, size_t& x, size_t& y)
+void EMCU_printf(char* string, void* vmem, size_t& x, size_t& y)
 {
 	if (vmem)
 	{
@@ -86,36 +86,36 @@ void EasyMCU_printf(char* string, void* vmem, size_t& x, size_t& y)
 	}
 }
 
-bool EasyMCU_IsKeyPressed(int key)
+bool EMCU_IsKeyPressed(int key)
 {
     return (GetAsyncKeyState(key) & 0x8000) != 0;
 }
 
-uint32_t EasyMCU_GetTicks()
+uint32_t EMCU_GetTicks()
 {
 	return static_cast<uint32_t>(GetTickCount64());
 }
 
-uint32_t EasyMCU_Sleep(uint32_t millis)
+uint32_t EMCU_Sleep(uint32_t millis)
 {
 	Sleep(millis);
 
 	return 0;
 }
 
-void EasyMCU_ReceiveSerialByte(uint8_t byte_rx)
+void EMCU_ReceiveSerialByte(uint8_t byte_rx)
 {
 	extern void mem_enqueue_uart_rx(uint8_t byte_rx);
 	mem_enqueue_uart_rx(byte_rx);
 }
 
-uint8_t EasyMCU_TransmitSerialByte(bool* readDone)
+uint8_t EMCU_TransmitSerialByte(bool* readDone)
 {
 	extern uint8_t mem_dequeue_uart_tx(bool*);
 	return mem_dequeue_uart_tx(readDone);
 }
 
-int EasyMCU_init(emem_elf_hdr_t* firmware)
+int EMCU_init(emem_elf_hdr_t* firmware)
 {
 	_font = NULL;
 
