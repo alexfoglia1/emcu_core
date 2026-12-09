@@ -103,6 +103,18 @@ uint32_t EasyMCU_Sleep(uint32_t millis)
 	return 0;
 }
 
+void EasyMCU_ReceiveSerialByte(uint8_t byte_rx)
+{
+	extern void mem_enqueue_uart_rx(uint8_t byte_rx);
+	mem_enqueue_uart_rx(byte_rx);
+}
+
+uint8_t EasyMCU_TransmitSerialByte(bool* readDone)
+{
+	extern uint8_t mem_dequeue_uart_tx(bool*);
+	return mem_dequeue_uart_tx(readDone);
+}
+
 int EasyMCU_init(emem_elf_hdr_t* firmware)
 {
 	_font = NULL;
@@ -113,7 +125,7 @@ int EasyMCU_init(emem_elf_hdr_t* firmware)
 	if (firmware != NULL)
 	{
 		mem_program(firmware);
-		_font = reinterpret_cast<uint8_t*>(mem(firmware->data_base));
+		_font = reinterpret_cast<uint8_t*>(mem(firmware->data_base, emem_access_type_t::EMEM_READ));
 	}
 
     return 0;

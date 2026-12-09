@@ -15,6 +15,8 @@ extern "C" {
 	int  EasyMCU_init(emem_elf_hdr_t* firmware=nullptr);
 	uint32_t EasyMCU_GetTicks();
 	uint32_t EasyMCU_Sleep(uint32_t millis);
+	void EasyMCU_ReceiveSerialByte(uint8_t byte_rx);
+	uint8_t EasyMCU_TransmitSerialByte(bool* readDone);
 #ifdef __cplusplus
 }
 #endif

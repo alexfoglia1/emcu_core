@@ -6,20 +6,24 @@
 
 
 #define RAM_BASE    0x00000000u
-#define RAM_SIZE    0x00100000u
+#define RAM_SIZE    0x00010000u						//64 KiB of internal RAM
 #define RAM_MAX     (RAM_BASE + RAM_SIZE - 1u)
 
-#define ROM_BASE    0x00100000u
-#define ROM_SIZE    0x00010000u
+#define ROM_BASE    0x00100000u						// Actually unimplemented in RTL
+#define ROM_SIZE    0x00001000u
 #define ROM_MAX     (ROM_BASE + ROM_SIZE - 1u)
 
-#define VMEM_BASE   0xF0000000u
+#define VMEM_BASE   0xF0000000u						// Actually unimplemented in RTL
 #define VMEM_STRIDE (0x100u * 3u)
 #define VMEM_HEIGHT 0x100u
 #define VMEM_SIZE   (VMEM_STRIDE * VMEM_HEIGHT)
 #define VMEM_MAX    (VMEM_BASE + VMEM_SIZE - 1u)
 
-#define VMEM_FLAGS_BASE	VMEM_BASE + VMEM_SIZE
+#define UART_BASE  0x00010000u
+#define UART_SIZE  3								// 3 bytes: tx/rx, rxlen, txlen
+#define UART_MAX   (UART_BASE + UART_SIZE - 1u)
+
+#define VMEM_FLAGS_BASE	VMEM_BASE + VMEM_SIZE		// Actually unimplemented in RTL
 #define VMEM_FLAGS_SIZE 1u
 #define VMEM_FLAGS_MAX  VMEM_FLAGS_BASE
 
@@ -41,8 +45,10 @@ typedef struct
 {
 	emem_segment_t ram;
 	emem_segment_t rom;
+	/** Memory mapped segments in RTL **/
 	emem_segment_t vmem;
 	emem_segment_t vmem_flags;
+	emem_segment_t uart;
 } emem_map_t;
 
 typedef struct
@@ -64,9 +70,15 @@ typedef enum
 	EMEM_PROG_ERR_NO_DATA       = 0x04,
 } emem_prog_err_t;
 
+typedef enum : uint8_t
+{
+	EMEM_READ = 0x00,
+	EMEM_WRITE = 0x01
+} emem_access_type_t;
+
 void mem_init();
 
-void* mem(uint32_t address);
+void* mem(uint32_t address, emem_access_type_t access_type);
 
 emem_prog_err_t mem_program(emem_elf_hdr_t* elf);
 void mem_read_map(emem_map_t* map);

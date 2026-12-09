@@ -17,16 +17,16 @@ uint32_t syscall_print(void* args)
     /** Print syscall : assuming args is pointer to 1 char* **/
     char* string = reinterpret_cast<char*>(args);
   
-    EasyMCU_printf(string, mem(VMEM_BASE), _print_col, _print_row);
+    EasyMCU_printf(string, mem(VMEM_BASE, emem_access_type_t::EMEM_READ), _print_col, _print_row);
     return 0;
 }
 
 uint32_t syscall_vsync(void* args)
 {
     /** Generate signal video sync **/
-    uint8_t flags = *reinterpret_cast<uint8_t*>(mem(VMEM_FLAGS_BASE));
+    uint8_t flags = *reinterpret_cast<uint8_t*>(mem(VMEM_FLAGS_BASE, emem_access_type_t::EMEM_READ));
     flags |= VMEM_FLAG_VSYNC;
-    *reinterpret_cast<uint8_t*>(mem(VMEM_FLAGS_BASE)) = flags;
+    *reinterpret_cast<uint8_t*>(mem(VMEM_FLAGS_BASE, emem_access_type_t::EMEM_WRITE)) = flags;
     return 0;
 }
 
@@ -143,7 +143,7 @@ void cpu_init()
 
 void fetch()
 {
-	_instruction = reinterpret_cast<ecpu_instr_t*>(mem(PC));
+	_instruction = reinterpret_cast<ecpu_instr_t*>(mem(PC, emem_access_type_t::EMEM_READ));
 }
 
 void decode()
@@ -322,7 +322,7 @@ void execute()
     {
         uint64_t mem_address = REG(OP1.Reg.reg_type, OP1.Reg.reg_number);
         uint8_t byte_to_write = REG(OP2.Reg.reg_type, OP2.Reg.reg_number) & 0xFF;
-        uint8_t* dest = reinterpret_cast<uint8_t*>(mem(mem_address));
+        uint8_t* dest = reinterpret_cast<uint8_t*>(mem(mem_address, emem_access_type_t::EMEM_WRITE));
         *dest = byte_to_write;
         PC = PC + sizeof(ecpu_instr_t);
         break;
@@ -331,7 +331,7 @@ void execute()
     {
         REG(OP1.Reg.reg_type, OP1.Reg.reg_number);
         uint64_t mem_address = REG(OP2.Reg.reg_type, OP2.Reg.reg_number);
-        REG(OP1.Reg.reg_type, OP1.Reg.reg_number) = *reinterpret_cast<uint8_t*>(mem(mem_address));
+        REG(OP1.Reg.reg_type, OP1.Reg.reg_number) = *reinterpret_cast<uint8_t*>(mem(mem_address, emem_access_type_t::EMEM_READ));
         PC = PC + sizeof(ecpu_instr_t);
         break;
     }
@@ -339,7 +339,7 @@ void execute()
     {
         uint64_t mem_address = REG(OP1.Reg.reg_type, OP1.Reg.reg_number);
         uint16_t word_to_write = REG(OP2.Reg.reg_type, OP2.Reg.reg_number) & 0xFFFF;
-        uint16_t* dest = reinterpret_cast<uint16_t*>(mem(mem_address));
+        uint16_t* dest = reinterpret_cast<uint16_t*>(mem(mem_address, emem_access_type_t::EMEM_WRITE));
         *dest = word_to_write;
         PC = PC + sizeof(ecpu_instr_t);
         break;
@@ -348,7 +348,7 @@ void execute()
     {
         REG(OP1.Reg.reg_type, OP1.Reg.reg_number);
         uint64_t mem_address = REG(OP2.Reg.reg_type, OP2.Reg.reg_number);
-        REG(OP1.Reg.reg_type, OP1.Reg.reg_number) = *reinterpret_cast<uint16_t*>(mem(mem_address));
+        REG(OP1.Reg.reg_type, OP1.Reg.reg_number) = *reinterpret_cast<uint16_t*>(mem(mem_address, emem_access_type_t::EMEM_READ));
         PC = PC + sizeof(ecpu_instr_t);
         break;
     }
@@ -356,7 +356,7 @@ void execute()
     {
         uint64_t mem_address = REG(OP1.Reg.reg_type, OP1.Reg.reg_number);
         uint32_t long_to_write = REG(OP2.Reg.reg_type, OP2.Reg.reg_number) & 0xFFFFFFFF;
-        uint32_t* dest = reinterpret_cast<uint32_t*>(mem(mem_address));
+        uint32_t* dest = reinterpret_cast<uint32_t*>(mem(mem_address, emem_access_type_t::EMEM_WRITE));
         *dest = long_to_write;
         PC = PC + sizeof(ecpu_instr_t);
         break;
@@ -365,12 +365,12 @@ void execute()
     {
         REG(OP1.Reg.reg_type, OP1.Reg.reg_number);
         uint32_t mem_address = REG(OP2.Reg.reg_type, OP2.Reg.reg_number);
-        REG(OP1.Reg.reg_type, OP1.Reg.reg_number) = *reinterpret_cast<uint32_t*>(mem(mem_address));
+        REG(OP1.Reg.reg_type, OP1.Reg.reg_number) = *reinterpret_cast<uint32_t*>(mem(mem_address, emem_access_type_t::EMEM_READ));
         PC = PC + sizeof(ecpu_instr_t);
         break;
     }
     case _SYS:
-        REG(1, 31) = syscall[OP1.Val](mem(REG(1, 0)));
+        REG(1, 31) = syscall[OP1.Val](mem(REG(1, 0), emem_access_type_t::EMEM_READ));
         PC = PC + sizeof(ecpu_instr_t);
         break;
     case _INT: PC = PC + sizeof(ecpu_instr_t); break; /* TODO : Interrupt */
@@ -378,16 +378,16 @@ void execute()
     case _TST: PC = PC + sizeof(ecpu_instr_t); break; /* TODO : Test error */
     case _RST: PC = 0; break;
     case _PSH:
-        if (OP1.Reg.reg_ra == 0) *reinterpret_cast<uint32_t*>(mem(FP + SP)) = REG(OP1.Reg.reg_type, OP1.Reg.reg_number);
-        else *reinterpret_cast<uint32_t*>(mem(FP + SP)) = RETADR;
+        if (OP1.Reg.reg_ra == 0) *reinterpret_cast<uint32_t*>(mem(FP + SP, emem_access_type_t::EMEM_WRITE)) = REG(OP1.Reg.reg_type, OP1.Reg.reg_number);
+        else *reinterpret_cast<uint32_t*>(mem(FP + SP, emem_access_type_t::EMEM_WRITE)) = RETADR;
 
         SP += sizeof(uint32_t);
         PC = PC + sizeof(ecpu_instr_t);
         break;
     case _POP:
         SP -= sizeof(uint32_t);
-        if (OP1.Reg.reg_ra == 0) REG(OP1.Reg.reg_type, OP1.Reg.reg_number) = *reinterpret_cast<uint32_t*>(mem(FP + SP));
-        else RETADR = *reinterpret_cast<uint32_t*>(mem(FP + SP));
+        if (OP1.Reg.reg_ra == 0) REG(OP1.Reg.reg_type, OP1.Reg.reg_number) = *reinterpret_cast<uint32_t*>(mem(FP + SP, emem_access_type_t::EMEM_READ));
+        else RETADR = *reinterpret_cast<uint32_t*>(mem(FP + SP, emem_access_type_t::EMEM_READ));
 
         PC = PC + sizeof(ecpu_instr_t);
         break;
@@ -396,6 +396,11 @@ void execute()
     case _SHR: REG(OP1.Reg.reg_type, OP1.Reg.reg_number) = REG(OP2.Reg.reg_type, OP2.Reg.reg_number) >> REG(OP3.Reg.reg_type, OP3.Reg.reg_number); PC = PC + sizeof(ecpu_instr_t); break;
     default: PC = PC + sizeof(ecpu_instr_t); break;
     }
+}
+
+void cpu_set_ext_program_counter(uint32_t pc_val)
+{
+    PC = pc_val;
 }
 
 void cpu_read_reg_file(ecpu_reg_file_t* reg)
