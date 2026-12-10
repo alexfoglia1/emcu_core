@@ -13,7 +13,8 @@ typedef union
 		uint32_t reg_type	 :1;
 		uint32_t reg_ra      :1;
 		uint32_t reg_fp      :1;
-		uint32_t ZERO        :24;
+		uint32_t reg_sp		 :1;
+		uint32_t ZERO        :23;
 	} Reg;
 } ecpu_operand_t;
 
