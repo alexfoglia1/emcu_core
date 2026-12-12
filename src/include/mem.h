@@ -76,6 +76,18 @@ typedef enum : uint8_t
 	EMEM_WRITE = 0x01
 } emem_access_type_t;
 
+
+typedef enum : uint32_t
+{
+	MEM_ADDR_BOOTLOADER_BASE = 0x0000,
+	MEM_ADDR_BOOTLOADER_END = 0x0B52,
+	MEM_ADDR_IVT_BASE = 0x0BA0,
+	MEM_ADDR_IVT_END = 0x0F9F,
+	MEM_ADDR_BOOT_RXBUF_BASE = 0x0FA0,
+	MEM_ADDR_BOOT_RXBUF_END  = 0x0FAF,
+	MEM_ADDR_APP_BASE = 0x1000
+} emem_reserved_addr_t;
+
 void mem_init();
 
 void* mem(uint32_t address, emem_access_type_t access_type);

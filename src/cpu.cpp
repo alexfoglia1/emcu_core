@@ -373,7 +373,12 @@ void execute()
         REG(1, 31) = syscall[OP1.Val](mem(REG(1, 0), emem_access_type_t::EMEM_READ));
         PC = PC + sizeof(ecpu_instr_t);
         break;
-    case _INT: PC = PC + sizeof(ecpu_instr_t); break; /* TODO : Interrupt */
+    case _INT:
+    {
+        RETADR = PC + sizeof(ecpu_instr_t);
+        PC = *reinterpret_cast<uint32_t*>(mem(emem_reserved_addr_t::MEM_ADDR_IVT_BASE + 4 * (OP1.Val & 0xff), emem_access_type_t::EMEM_READ));
+        break;
+    }
     case _RET: PC = RETADR; break;
     case _TST: PC = PC + sizeof(ecpu_instr_t); break; /* TODO : Test error */
     case _RST: PC = 0; break;
