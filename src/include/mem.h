@@ -9,10 +9,6 @@
 #define RAM_SIZE    0x00010000u						//64 KiB of internal RAM
 #define RAM_MAX     (RAM_BASE + RAM_SIZE - 1u)
 
-#define ROM_BASE    0x00100000u						// Actually unimplemented in RTL
-#define ROM_SIZE    0x00001000u
-#define ROM_MAX     (ROM_BASE + ROM_SIZE - 1u)
-
 #define VMEM_BASE   0xF0000000u						// Actually unimplemented in RTL
 #define VMEM_STRIDE (0x100u * 3u)
 #define VMEM_HEIGHT 0x100u
@@ -27,7 +23,7 @@
 #define VMEM_FLAGS_SIZE 1u
 #define VMEM_FLAGS_MAX  VMEM_FLAGS_BASE
 
-#define TOTAL_MEMORY_SIZE (RAM_SIZE + ROM_SIZE + VMEM_SIZE + VMEM_FLAGS_SIZE)
+#define TOTAL_MEMORY_SIZE (RAM_SIZE + VMEM_SIZE + VMEM_FLAGS_SIZE)
 
 #define VMEM_FLAG_DIRTY    (1u << 0)
 #define VMEM_FLAG_VSYNC    (1u << 1)
@@ -44,7 +40,6 @@ typedef struct
 typedef struct
 {
 	emem_segment_t ram;
-	emem_segment_t rom;
 	/** Memory mapped segments in RTL **/
 	emem_segment_t vmem;
 	emem_segment_t vmem_flags;

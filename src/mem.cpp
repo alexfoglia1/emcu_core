@@ -23,12 +23,6 @@ void mem_init()
 	_mem_map.ram.size = RAM_SIZE;
 	_mem_map.ram.segment = new uint8_t[RAM_SIZE];
 	memset(_mem_map.ram.segment, 0x00, RAM_SIZE);
-	
-	_mem_map.rom.base = ROM_BASE;
-	_mem_map.rom.max  = ROM_MAX;
-	_mem_map.rom.size = ROM_SIZE;
-	_mem_map.rom.segment = new uint8_t[ROM_SIZE];
-	memset(_mem_map.rom.segment, 0x00, ROM_SIZE);
 
 	_mem_map.vmem.base = VMEM_BASE;
 	_mem_map.vmem.max  = VMEM_MAX;
@@ -106,11 +100,6 @@ void* mem(uint32_t address, emem_access_type_t access_type)
 		uint32_t offset = address - _mem_map.ram.base;
 		return reinterpret_cast<void*>(&_mem_map.ram.segment[offset]);
 	}
-	else if (address >= _mem_map.rom.base && address <= _mem_map.rom.max)
-	{
-		uint32_t offset = address - _mem_map.rom.base;
-		return reinterpret_cast<void*>(&_mem_map.rom.segment[offset]);
-	}
 	else if (address >= _mem_map.vmem.base && address <= _mem_map.vmem.max)
 	{
 		uint32_t offset = address - _mem_map.vmem.base;
@@ -160,11 +149,6 @@ void mem_read_map(emem_map_t* map)
 	map->ram.max      = _mem_map.ram.max;
 	map->ram.size     = _mem_map.ram.size;
 	map->ram.segment  = _mem_map.ram.segment;
-
-	map->rom.base     = _mem_map.rom.base;
-	map->rom.max      = _mem_map.rom.max;
-	map->rom.size     = _mem_map.rom.size;
-	map->rom.segment  = _mem_map.rom.segment;
 
 	map->vmem.base    = _mem_map.vmem.base;
 	map->vmem.max     = _mem_map.vmem.max;
