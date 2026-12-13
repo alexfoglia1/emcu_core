@@ -1391,6 +1391,18 @@ uint8_t EMCU_TransmitSerialByte(bool* readDone)
 	return mem_dequeue_uart_tx(readDone);
 }
 
+uint8_t EMCU_UartRxAvailable()
+{
+	extern uint8_t mem_uart_pending_bytes_rx();
+	return mem_uart_pending_bytes_rx();
+}
+
+uint8_t EMCU_UartTxAvailable()
+{
+	extern uint8_t mem_uart_pending_bytes_tx();
+	return mem_uart_pending_bytes_tx();
+}
+
 int EMCU_init(emem_elf_hdr_t* firmware)
 {
 	mem_init();

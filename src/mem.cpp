@@ -201,3 +201,13 @@ void mem_enqueue_uart_rx(uint8_t byte_rx)
 	_rx_fifo_wr_index += 1;
 	_rx_fifo_len += 1;
 }
+
+uint8_t mem_uart_pending_bytes_tx()
+{
+	return _tx_fifo_len;
+}
+
+uint8_t mem_uart_pending_bytes_rx()
+{
+	return _rx_fifo_len;
+}

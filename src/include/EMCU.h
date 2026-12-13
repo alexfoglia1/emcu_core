@@ -17,6 +17,8 @@ extern "C" {
 	uint32_t EMCU_Sleep(uint32_t millis);
 	void EMCU_ReceiveSerialByte(uint8_t byte_rx);
 	uint8_t EMCU_TransmitSerialByte(bool* readDone);
+	uint8_t EMCU_UartRxAvailable();
+	uint8_t EMCU_UartTxAvailable();
 #ifdef __cplusplus
 }
 #endif
