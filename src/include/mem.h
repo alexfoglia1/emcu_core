@@ -19,6 +19,10 @@
 #define UART_SIZE  3								// 3 bytes: tx/rx, rxlen, txlen
 #define UART_MAX   (UART_BASE + UART_SIZE - 1u)
 
+#define TICKS_BASE 0x20000
+#define TICKS_SIZE 3
+#define TICKS_MAX  (TICKS_BASE + TICKS_SIZE -1u)
+
 #define PALETTE_BASE 0xF0060000
 #define PALETTE_SIZE 0x200
 #define PALETTE_MAX (PALETTE_BASE + PALETTE_SIZE -1u)
@@ -37,6 +41,7 @@ typedef struct
 {
 	emem_segment_t ram;
 	/** Memory mapped segments in RTL **/
+	emem_segment_t ticks;
 	emem_segment_t vmem;
 	emem_segment_t palette;
 	emem_segment_t uart;

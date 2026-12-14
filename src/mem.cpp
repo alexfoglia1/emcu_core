@@ -1,6 +1,7 @@
 // mem.cpp
 #include "mem.h"
 #include "cpu.h"
+#include "EMCU.h"
 #include <string.h>
 
 #define UART_FIFO_LEN 255
@@ -14,7 +15,7 @@ static uint8_t _tx_fifo_wr_index;
 static uint8_t _tx_fifo_rd_index;
 static uint8_t _rx_fifo_len;
 static uint8_t _tx_fifo_len;
-
+static uint32_t _ticks_elapsed;
 
 void mem_init()
 {
@@ -42,6 +43,11 @@ void mem_init()
 	_mem_map.uart.max = UART_MAX;
 	_mem_map.uart.size = UART_SIZE;
 	_mem_map.uart.segment = NULL;
+
+	_mem_map.ticks.base = TICKS_BASE;
+	_mem_map.ticks.max = TICKS_MAX;
+	_mem_map.ticks.size = TICKS_SIZE;
+	_mem_map.ticks.segment = reinterpret_cast<uint8_t*>(&_ticks_elapsed);
 
 	_rx_fifo_wr_index = 0;
 	_rx_fifo_rd_index = 0;
@@ -109,6 +115,13 @@ void* mem(uint32_t address, emem_access_type_t access_type)
 		uint32_t offset = address - _mem_map.palette.base;
 		return reinterpret_cast<void*>(&_mem_map.palette.segment[offset]);
 	}
+	else if (address >= _mem_map.ticks.base && address <= _mem_map.ticks.max)
+	{
+		_ticks_elapsed = EMCU_GetTicks() * 1000;
+
+		uint32_t offset = address - _mem_map.ticks.base;
+		return reinterpret_cast<void*>(&_mem_map.ticks.segment[offset]);
+	}
 	else if (address >= _mem_map.uart.base && address <= _mem_map.uart.max)
 	{
 		void* ptr = NULL;
@@ -163,6 +176,11 @@ void mem_read_map(emem_map_t* map)
 	map->palette.max = _mem_map.palette.max;
 	map->palette.size = _mem_map.palette.size;
 	map->palette.segment = _mem_map.palette.segment;
+
+	map->ticks.base = _mem_map.palette.base;
+	map->ticks.max = _mem_map.palette.max;
+	map->ticks.size = _mem_map.palette.size;
+	map->ticks.segment = _mem_map.palette.segment;
 }
 
 
