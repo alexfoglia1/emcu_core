@@ -9,25 +9,21 @@
 #define RAM_SIZE    0x00010000u						//64 KiB of internal RAM
 #define RAM_MAX     (RAM_BASE + RAM_SIZE - 1u)
 
-#define VMEM_BASE   0xF0000000u						// Actually unimplemented in RTL
-#define VMEM_STRIDE (0x100u * 3u)
-#define VMEM_HEIGHT 0x100u
-#define VMEM_SIZE   (VMEM_STRIDE * VMEM_HEIGHT)
+#define VMEM_BASE   0xF0040000
+#define VMEM_STRIDE 0x140                         // 320 px width
+#define VMEM_HEIGHT 0xF0						  // 240 px height
+#define VMEM_SIZE   (VMEM_STRIDE * VMEM_HEIGHT)	  // 76800 bytes
 #define VMEM_MAX    (VMEM_BASE + VMEM_SIZE - 1u)
 
 #define UART_BASE  0x00010000u
 #define UART_SIZE  3								// 3 bytes: tx/rx, rxlen, txlen
 #define UART_MAX   (UART_BASE + UART_SIZE - 1u)
 
-#define VMEM_FLAGS_BASE	VMEM_BASE + VMEM_SIZE		// Actually unimplemented in RTL
-#define VMEM_FLAGS_SIZE 1u
-#define VMEM_FLAGS_MAX  VMEM_FLAGS_BASE
+#define PALETTE_BASE 0xF0060000
+#define PALETTE_SIZE 0x200
+#define PALETTE_MAX (PALETTE_BASE + PALETTE_SIZE -1u)
 
-#define TOTAL_MEMORY_SIZE (RAM_SIZE + VMEM_SIZE + VMEM_FLAGS_SIZE)
-
-#define VMEM_FLAG_DIRTY    (1u << 0)
-#define VMEM_FLAG_VSYNC    (1u << 1)
-#define VMEM_FLAG_ENABLE   (1u << 2)
+#define TOTAL_MEMORY_SIZE (RAM_SIZE + VMEM_SIZE + PALETTE_SIZE)
 
 typedef struct
 {
@@ -42,7 +38,7 @@ typedef struct
 	emem_segment_t ram;
 	/** Memory mapped segments in RTL **/
 	emem_segment_t vmem;
-	emem_segment_t vmem_flags;
+	emem_segment_t palette;
 	emem_segment_t uart;
 } emem_map_t;
 
@@ -80,7 +76,7 @@ typedef enum : uint32_t
 	MEM_ADDR_IVT_END = 0x0F9F,
 	MEM_ADDR_BOOT_RXBUF_BASE = 0x0FA0,
 	MEM_ADDR_BOOT_RXBUF_END  = 0x0FAF,
-	MEM_ADDR_APP_BASE = 0x1000
+	MEM_ADDR_APP_BASE = 0x1000,
 } emem_reserved_addr_t;
 
 void mem_init();

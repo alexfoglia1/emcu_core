@@ -30,11 +30,10 @@ void mem_init()
 	_mem_map.vmem.segment = new uint8_t[VMEM_SIZE];
 	memset(_mem_map.vmem.segment, 0x00, VMEM_SIZE);
 
-	_mem_map.vmem_flags.base    = VMEM_FLAGS_BASE;
-	_mem_map.vmem_flags.max	    = VMEM_FLAGS_MAX;
-	_mem_map.vmem_flags.size    = VMEM_FLAGS_SIZE;
-	_mem_map.vmem_flags.segment = new uint8_t[VMEM_FLAGS_SIZE];
-	memset(_mem_map.vmem_flags.segment, 0x00, VMEM_FLAGS_SIZE);
+	_mem_map.palette.base = PALETTE_BASE;
+	_mem_map.palette.max = PALETTE_MAX;
+	_mem_map.palette.size = PALETTE_SIZE;
+	_mem_map.palette.segment = new uint8_t[PALETTE_SIZE];
 
 	_uart_rx_fifo = new uint8_t[UART_FIFO_LEN +3];
 	_uart_tx_fifo = new uint8_t[UART_FIFO_LEN +3];
@@ -105,10 +104,10 @@ void* mem(uint32_t address, emem_access_type_t access_type)
 		uint32_t offset = address - _mem_map.vmem.base;
 		return reinterpret_cast<void*>(&_mem_map.vmem.segment[offset]);
 	}
-	else if (address >= _mem_map.vmem_flags.base && address <= _mem_map.vmem_flags.max)
+	else if (address >= _mem_map.palette.base && address <= _mem_map.palette.max)
 	{
-		uint32_t offset = address - _mem_map.vmem_flags.base;
-		return reinterpret_cast<void*>(&_mem_map.vmem_flags.segment[offset]);
+		uint32_t offset = address - _mem_map.palette.base;
+		return reinterpret_cast<void*>(&_mem_map.palette.segment[offset]);
 	}
 	else if (address >= _mem_map.uart.base && address <= _mem_map.uart.max)
 	{
@@ -155,15 +154,15 @@ void mem_read_map(emem_map_t* map)
 	map->vmem.size    = _mem_map.vmem.size;
 	map->vmem.segment = _mem_map.vmem.segment;
 
-	map->vmem_flags.base    = _mem_map.vmem_flags.base;
-	map->vmem_flags.max     = _mem_map.vmem_flags.max;
-	map->vmem_flags.size    = _mem_map.vmem_flags.size;
-	map->vmem_flags.segment = _mem_map.vmem_flags.segment;
-
 	map->uart.base    = _mem_map.uart.base;
 	map->uart.max     = _mem_map.uart.max;
 	map->uart.size    = _mem_map.uart.size;
 	map->uart.segment = _mem_map.uart.segment;
+
+	map->palette.base = _mem_map.palette.base;
+	map->palette.max = _mem_map.palette.max;
+	map->palette.size = _mem_map.palette.size;
+	map->palette.segment = _mem_map.palette.segment;
 }
 
 

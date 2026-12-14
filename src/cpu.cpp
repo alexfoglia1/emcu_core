@@ -11,56 +11,9 @@
 static size_t _print_row;
 static size_t _print_col;
 
-/** Todo syscall.cpp **/
-uint32_t syscall_print(void* args)
-{
-    /** Print syscall : assuming args is pointer to 1 char* **/
-    char* string = reinterpret_cast<char*>(args);
-  
-    EMCU_printf(string, mem(VMEM_BASE, emem_access_type_t::EMEM_READ), _print_col, _print_row);
-    return 0;
-}
-
-uint32_t syscall_vsync(void* args)
-{
-    /** Generate signal video sync **/
-    uint8_t flags = *reinterpret_cast<uint8_t*>(mem(VMEM_FLAGS_BASE, emem_access_type_t::EMEM_READ));
-    flags |= VMEM_FLAG_VSYNC;
-    *reinterpret_cast<uint8_t*>(mem(VMEM_FLAGS_BASE, emem_access_type_t::EMEM_WRITE)) = flags;
-    return 0;
-}
-
-uint32_t syscall_keypress(void* args)
-{
-    /** Keypress syscall : assuming args is keystroke **/
-    int key = *reinterpret_cast<int*>(args);
-
-    return EMCU_IsKeyPressed(key) ? 1 : 0;
-}
-
-uint32_t syscall_ticks(void* args)
-{
-    return EMCU_GetTicks();
-}
-
-uint32_t syscall_sleep(void* args)
-{
-    /** Keypress syscall : assuming args is milliseconds **/
-    uint32_t millis = *reinterpret_cast<uint32_t*>(args);
-
-    return EMCU_Sleep(millis);
-}
-
 static ecpu_reg_file_t _ecpu_regs;
 static ecpu_instr_t* _instruction;
-static const ecpu_syscall_func_t syscall[SYSCALL_SIZE] =
-{
-    syscall_print,
-    syscall_vsync,
-    syscall_keypress,
-    syscall_ticks,
-    syscall_sleep
-};
+
 
 #define PC		   _ecpu_regs.pc
 #define SP         _ecpu_regs.sp
@@ -370,7 +323,7 @@ void execute()
         break;
     }
     case _SYS:
-        REG(1, 31) = syscall[OP1.Val](mem(REG(1, 0), emem_access_type_t::EMEM_READ));
+        // Reserved opcode, treat as NOP
         PC = PC + sizeof(ecpu_instr_t);
         break;
     case _INT:
@@ -414,6 +367,7 @@ void cpu_read_reg_file(ecpu_reg_file_t* reg)
     reg->ra     = RETADR;
     reg->pc     = PC;
     reg->sp     = SP;
+    reg->fp     = FP;
 
     for (uint8_t i = 0; i < 32; i++)
     {
