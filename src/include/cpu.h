@@ -84,14 +84,15 @@ typedef enum
 	ERR_NO_ERROR	= 0x0000000000000000, /* No error */
 	ERR_ZERO_INSTR  = 0x0000000000000001, /* Decoded 0x00 opcode */
 	ERR_ILLG_INSTR  = 0x0000000000000002, /* Decoded unknown opcode */
-	ERR_MLFM_INSTR  = 0x0000000000000004, /* Malformed instruction */
-	ERR_UNVALID_PTR = 0x0000000000000008, /* Dereferenced invalid pointer from memory */
-	ERR_PC_OOB      = 0x0000000000000010, /* Program Counter out of bounds for current program */
-	ERR_RF_OOB      = 0x0000000000000020, /* Decoded unknown register operand */
+	ERR_UNVALID_PTR = 0x0000000000000004, /* Malformed instruction */
+	ERR_PC_OOB      = 0x0000000000000008, /* Dereferenced invalid pointer from memory */
+	ERR_RF_OOB      = 0x0000000000000010, /* Decoded unknown register operand */
+	ERR_ALU_INV_OP  = 0x0000000000000020, /* Decoded invalid ALU operation, never raised because ALU_OP invalid is before intercepted as invalid opcode (ALU has the same opcodes as CPU) */
 	ERR_ZERO_DIV    = 0x0000000000000040, /* Division by zero */
 	ERR_OVERFLOW    = 0x0000000000000080, /* Overflow in arithmetic operation */
 	ERR_UNDERFLOW   = 0x0000000000000100  /* Underflow in arithmetic operation */
 } ecpu_errcode_t;
+
 
 typedef enum
 {
