@@ -425,7 +425,7 @@ void execute()
     }
     case _POP:
     {
-        uint32_t* dest = reinterpret_cast<uint32_t*>(mem(FP + SP, emem_access_type_t::EMEM_READ));
+        uint32_t* dest = reinterpret_cast<uint32_t*>(mem(FP + SP - sizeof(uint32_t), emem_access_type_t::EMEM_READ));
         if (dest == NULL)
         {
             REGERR = REGERR | ERR_UNVALID_PTR;

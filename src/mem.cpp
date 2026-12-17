@@ -16,6 +16,7 @@ static uint8_t _tx_fifo_rd_index;
 static uint8_t _rx_fifo_len;
 static uint8_t _tx_fifo_len;
 static uint32_t _ticks_elapsed;
+static uint16_t _psx_pad_buttons;
 
 void mem_init()
 {
@@ -49,12 +50,19 @@ void mem_init()
 	_mem_map.ticks.size = TICKS_SIZE;
 	_mem_map.ticks.segment = reinterpret_cast<uint8_t*>(&_ticks_elapsed);
 
+	_mem_map.pspad.base = PSPAD_BASE;
+	_mem_map.pspad.max = PSPAD_MAX;
+	_mem_map.pspad.size = PSPAD_SIZE;
+	_mem_map.pspad.segment = reinterpret_cast<uint8_t*>(&_psx_pad_buttons);
+
 	_rx_fifo_wr_index = 0;
 	_rx_fifo_rd_index = 0;
 	_tx_fifo_wr_index = 0;
 	_tx_fifo_rd_index = 0;
 	_rx_fifo_len = 0;
 	_tx_fifo_len = 0;
+	_ticks_elapsed = 0;
+	_psx_pad_buttons = 0;
 }
 
 emem_prog_err_t mem_program(emem_elf_hdr_t* elf)
@@ -122,6 +130,11 @@ void* mem(uint32_t address, emem_access_type_t access_type)
 		uint32_t offset = address - _mem_map.ticks.base;
 		return reinterpret_cast<void*>(&_mem_map.ticks.segment[offset]);
 	}
+	else if (address >= _mem_map.pspad.base && address <= _mem_map.pspad.max && access_type == emem_access_type_t::EMEM_READ)
+	{
+		uint32_t offset = address - _mem_map.pspad.base;
+		return reinterpret_cast<void*>(&_mem_map.pspad.segment[offset]);
+	}
 	else if (address >= _mem_map.uart.base && address <= _mem_map.uart.max)
 	{
 		void* ptr = NULL;
@@ -181,6 +194,11 @@ void mem_read_map(emem_map_t* map)
 	map->ticks.max = _mem_map.palette.max;
 	map->ticks.size = _mem_map.palette.size;
 	map->ticks.segment = _mem_map.palette.segment;
+
+	map->pspad.base = _mem_map.palette.base;
+	map->pspad.max = _mem_map.palette.max;
+	map->pspad.size = _mem_map.palette.size;
+	map->pspad.segment = _mem_map.palette.segment;
 }
 
 
@@ -227,4 +245,14 @@ uint8_t mem_uart_pending_bytes_tx()
 uint8_t mem_uart_pending_bytes_rx()
 {
 	return _rx_fifo_len;
+}
+
+void mem_set_psx_pad_buttons_state(uint16_t buttons_state)
+{
+	_psx_pad_buttons = buttons_state;
+}
+
+uint16_t mem_get_psx_pad_buttons_state()
+{
+	return _psx_pad_buttons;
 }

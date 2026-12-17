@@ -49,6 +49,7 @@ typedef struct
 	emem_segment_t vmem;
 	emem_segment_t palette;
 	emem_segment_t uart;
+	emem_segment_t pspad;
 } emem_map_t;
 
 typedef struct

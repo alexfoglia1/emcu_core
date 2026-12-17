@@ -1403,6 +1403,20 @@ uint8_t EMCU_UartTxAvailable()
 	return mem_uart_pending_bytes_tx();
 }
 
+void EMCU_SetPadButtonsState(psx_pad_buttons_t buttons_state)
+{
+	extern void mem_set_psx_pad_buttons_state(uint16_t buttons_state);
+	mem_set_psx_pad_buttons_state(static_cast<uint16_t>(buttons_state));
+}
+
+psx_pad_buttons_t EMCU_GetPadButtonsState()
+{
+	extern uint16_t mem_get_psx_pad_buttons_state();
+	return static_cast<psx_pad_buttons_t>(mem_get_psx_pad_buttons_state());
+}
+
+
+
 int EMCU_init(emem_elf_hdr_t* firmware)
 {
 	mem_init();
