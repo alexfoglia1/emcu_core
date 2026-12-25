@@ -17,6 +17,9 @@ static uint8_t _rx_fifo_len;
 static uint8_t _tx_fifo_len;
 static uint32_t _ticks_elapsed;
 static uint16_t _psx_pad_buttons;
+static uint16_t _tone;
+static uint8_t _vblank;
+static bool _reset_vblank;
 
 void mem_init()
 {
@@ -25,6 +28,12 @@ void mem_init()
 	_mem_map.ram.size = RAM_SIZE;
 	_mem_map.ram.segment = new uint8_t[RAM_SIZE];
 	memset(_mem_map.ram.segment, 0x00, RAM_SIZE);
+
+	_mem_map.sdram.base = SDRAM_BASE;
+	_mem_map.sdram.max = SDRAM_MAX;
+	_mem_map.sdram.size = SDRAM_SIZE;
+	_mem_map.sdram.segment = new uint8_t[SDRAM_SIZE];
+	memset(_mem_map.sdram.segment, 0x00, SDRAM_SIZE);
 
 	_mem_map.vmem.base = VMEM_BASE;
 	_mem_map.vmem.max  = VMEM_MAX;
@@ -55,6 +64,16 @@ void mem_init()
 	_mem_map.pspad.size = PSPAD_SIZE;
 	_mem_map.pspad.segment = reinterpret_cast<uint8_t*>(&_psx_pad_buttons);
 
+	_mem_map.vblank.base = VBLANK_BASE;
+	_mem_map.vblank.max = VBLANK_MAX;
+	_mem_map.vblank.size = VBLANK_SIZE;
+	_mem_map.vblank.segment = reinterpret_cast<uint8_t*>(&_vblank);
+
+	_mem_map.tone.base = TONE_BASE;
+	_mem_map.tone.max  = TONE_MAX;
+	_mem_map.tone.size = TONE_SIZE;
+	_mem_map.tone.segment = reinterpret_cast<uint8_t*>(&_tone);
+
 	_rx_fifo_wr_index = 0;
 	_rx_fifo_rd_index = 0;
 	_tx_fifo_wr_index = 0;
@@ -63,6 +82,9 @@ void mem_init()
 	_tx_fifo_len = 0;
 	_ticks_elapsed = 0;
 	_psx_pad_buttons = 0;
+	_tone = 0;
+	_vblank = 0;
+	_reset_vblank = false;
 }
 
 emem_prog_err_t mem_program(emem_elf_hdr_t* elf)
@@ -112,6 +134,11 @@ void* mem(uint32_t address, emem_access_type_t access_type)
 	{
 		uint32_t offset = address - _mem_map.ram.base;
 		return reinterpret_cast<void*>(&_mem_map.ram.segment[offset]);
+	}
+	else if (address >= _mem_map.sdram.base && address <= _mem_map.sdram.max)
+	{
+		uint32_t offset = address - _mem_map.sdram.base;
+		return reinterpret_cast<void*>(&_mem_map.sdram.segment[offset]);
 	}
 	else if (address >= _mem_map.vmem.base && address <= _mem_map.vmem.max)
 	{
@@ -164,6 +191,25 @@ void* mem(uint32_t address, emem_access_type_t access_type)
 
 		return ptr;
 	}
+	else if (address >= _mem_map.vblank.base && address <= _mem_map.vblank.max)
+	{
+		if (_reset_vblank)
+		{
+			_vblank = 0;
+		}
+		else
+		{
+			_reset_vblank = true;
+		}
+
+		uint32_t offset = address - _mem_map.vblank.base;
+		return reinterpret_cast<void*>(&_mem_map.vblank.segment[offset]);
+	}
+	else if (address >= _mem_map.tone.base && address <= _mem_map.tone.max)
+	{
+		uint32_t offset = address - _mem_map.tone.base;
+		return reinterpret_cast<void*>(&_mem_map.tone.segment[offset]);
+	}
 
 	return NULL;
 }
@@ -174,6 +220,11 @@ void mem_read_map(emem_map_t* map)
 	map->ram.max      = _mem_map.ram.max;
 	map->ram.size     = _mem_map.ram.size;
 	map->ram.segment  = _mem_map.ram.segment;
+
+	map->sdram.base = _mem_map.sdram.base;
+	map->sdram.max = _mem_map.sdram.max;
+	map->sdram.size = _mem_map.sdram.size;
+	map->sdram.segment = _mem_map.sdram.segment;
 
 	map->vmem.base    = _mem_map.vmem.base;
 	map->vmem.max     = _mem_map.vmem.max;
@@ -199,6 +250,16 @@ void mem_read_map(emem_map_t* map)
 	map->pspad.max = _mem_map.palette.max;
 	map->pspad.size = _mem_map.palette.size;
 	map->pspad.segment = _mem_map.palette.segment;
+
+	map->vblank.base = _mem_map.vblank.base;
+	map->vblank.max = _mem_map.vblank.max;
+	map->vblank.size = _mem_map.vblank.size;
+	map->vblank.segment = _mem_map.vblank.segment;
+
+	map->tone.base = _mem_map.tone.base;
+	map->tone.max = _mem_map.tone.max;
+	map->tone.size = _mem_map.tone.size;
+	map->tone.segment = _mem_map.tone.segment;
 }
 
 
@@ -255,4 +316,20 @@ void mem_set_psx_pad_buttons_state(uint16_t buttons_state)
 uint16_t mem_get_psx_pad_buttons_state()
 {
 	return _psx_pad_buttons;
+}
+
+void mem_set_vblank(uint8_t vblank)
+{
+	_reset_vblank = false;
+	_vblank = vblank;
+}
+
+uint8_t mem_get_vblank()
+{
+	return _vblank;
+}
+
+uint16_t mem_get_tone()
+{
+	return _tone;
 }

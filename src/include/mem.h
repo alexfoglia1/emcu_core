@@ -6,7 +6,10 @@
 
 
 #define RAM_BASE    0x00000000u
-#define RAM_SIZE    0x00010000u						//64 KiB of internal RAM
+#define RAM_SIZE    0x00010000u						//64 KiB of internal M9K 
+#define SDRAM_BASE  RAM_SIZE
+#define SDRAM_SIZE  0x04000000u						//64 MiB of SDRAM
+#define SDRAM_MAX   (SDRAM_BASE + SDRAM_SIZE - 1u)
 #define RAM_MAX     (RAM_BASE + RAM_SIZE - 1u)
 
 #define VMEM_BASE   0xF0040000
@@ -15,23 +18,31 @@
 #define VMEM_SIZE   (VMEM_STRIDE * VMEM_HEIGHT)	  // 76800 bytes
 #define VMEM_MAX    (VMEM_BASE + VMEM_SIZE - 1u)
 
-#define UART_BASE  0x00010000u
+#define UART_BASE  0xF6000000u
 #define UART_SIZE  3								// 3 bytes: tx/rx, rxlen, txlen
 #define UART_MAX   (UART_BASE + UART_SIZE - 1u)
 
-#define TICKS_BASE 0x20000
+#define TICKS_BASE 0xF7000000u
 #define TICKS_SIZE 3
 #define TICKS_MAX  (TICKS_BASE + TICKS_SIZE -1u)
 
-#define PSPAD_BASE 0x30000
+#define PSPAD_BASE 0xF8000000u
 #define PSPAD_SIZE 2
 #define PSPAD_MAX (PSPAD_BASE + PSPAD_SIZE -1u)
+
+#define VBLANK_BASE 0xF9000000u
+#define VBLANK_SIZE 1
+#define VBLANK_MAX (VBLANK_BASE + VBLANK_SIZE -1u)
+
+#define TONE_BASE 0xFA000000u
+#define TONE_SIZE 2
+#define TONE_MAX (TONE_BASE + TONE_SIZE -1u)
 
 #define PALETTE_BASE 0xF0060000
 #define PALETTE_SIZE 0x200
 #define PALETTE_MAX (PALETTE_BASE + PALETTE_SIZE -1u)
 
-#define TOTAL_MEMORY_SIZE (RAM_SIZE + VMEM_SIZE + PALETTE_SIZE)
+#define TOTAL_MEMORY_SIZE (RAM_SIZE + SDRAM_SIZE + VMEM_SIZE + PALETTE_SIZE)
 
 typedef struct
 {
@@ -44,12 +55,18 @@ typedef struct
 typedef struct
 {
 	emem_segment_t ram;
+	emem_segment_t sdram;
+
 	/** Memory mapped segments in RTL **/
+	emem_segment_t uart;
 	emem_segment_t ticks;
+	emem_segment_t pspad;
+	emem_segment_t vblank;
+	emem_segment_t tone;
+
+	/** Separated RAM **/
 	emem_segment_t vmem;
 	emem_segment_t palette;
-	emem_segment_t uart;
-	emem_segment_t pspad;
 } emem_map_t;
 
 typedef struct

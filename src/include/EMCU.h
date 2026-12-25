@@ -34,7 +34,7 @@ typedef enum
 
 typedef uint16_t psx_pad_buttons_t;
 
-void EMCU_printf(char* string, void* vmem, size_t& x, size_t& y);
+void EMCU_printf(char* string, void* vmem, size_t& x, size_t& y); // Deprecated
 bool EMCU_IsKeyPressed(int key);
 int  EMCU_init(emem_elf_hdr_t* firmware=nullptr);
 uint32_t EMCU_GetTicks();
@@ -45,6 +45,10 @@ uint8_t EMCU_UartRxAvailable();
 uint8_t EMCU_UartTxAvailable();
 void EMCU_SetPadButtonsState(psx_pad_buttons_t buttons_state);
 psx_pad_buttons_t EMCU_GetPadButtonsState();
+bool EMCU_IsVBlank();
+void EMCU_SetVBlank();
+uint16_t EMCU_CurrentTone();
+void EMCU_Play(uint16_t tone);
 
 #ifdef __cplusplus
 }

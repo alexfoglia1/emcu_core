@@ -329,6 +329,7 @@ void execute()
             break;
         }
         REG(OP1.Reg.reg_type, OP1.Reg.reg_number) = *dest;
+
         PC = PC + sizeof(ecpu_instr_t);
         break;
     }
@@ -343,6 +344,12 @@ void execute()
             break;
         }
         *dest = word_to_write;
+
+        if (mem_address == TONE_BASE)
+        {
+            EMCU_Play(word_to_write);
+        }
+
         PC = PC + sizeof(ecpu_instr_t);
         break;
     }

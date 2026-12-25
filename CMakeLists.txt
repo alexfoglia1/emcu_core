@@ -17,5 +17,5 @@ set(SOURCES
 )
 
 add_library(EMCU SHARED ${SOURCES})
-target_include_directories(EMCU PUBLIC "${CMAKE_CURRENT_SOURCE_DIR}/src/include")
+target_include_directories(EMCU PUBLIC "${CMAKE_CURRENT_SOURCE_DIR}/src/include" "${CMAKE_CURRENT_SOURCE_DIR}/external")
 set_target_properties(EMCU PROPERTIES WINDOWS_EXPORT_ALL_SYMBOLS ON)
